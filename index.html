@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1156: Unspool Dust Archives</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@300;400&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="archive-scene" aria-hidden="true">
+    <!-- Deep vaulted archive background layers -->
+    <div class="layer-backdrop"></div>
+    <div class="layer-shelves">
+      <div class="shelf-wing shelf-wing--left"></div>
+      <div class="shelf-wing shelf-wing--center"></div>
+      <div class="shelf-wing shelf-wing--right"></div>
+    </div>
+    <div class="layer-archway"></div>
+    <div class="layer-light-beams">
+      <div class="beam beam--primary"></div>
+      <div class="beam beam--secondary"></div>
+    </div>
+    <canvas id="dust-canvas"></canvas>
+    <div class="layer-grain"></div>
+    <div class="layer-vignette"></div>
+  </div>
+
+  <!-- Main Menu Screen -->
+  <main id="main-menu" class="screen screen--active" aria-label="Main Menu">
+    <div class="menu-container">
+      <header class="title-block">
+        <p class="archive-code">
+          <span class="rule-tick"></span>
+          <span>ARCHIVE G1156</span>
+          <span class="rule-tick"></span>
+        </p>
+
+        <h1 class="game-title">Unspool Dust Archives</h1>
+
+        <div class="ornament" aria-hidden="true">
+          <span class="ornament-line"></span>
+          <span class="ornament-spool"></span>
+          <span class="ornament-line"></span>
+        </div>
+
+        <p class="game-subtitle">
+          Every forgotten thread still remembers where it was wound.
+        </p>
+      </header>
+
+      <nav class="menu-actions" aria-label="Primary actions">
+        <button id="start-btn" class="btn-start" type="button">
+          <span class="btn-start__corners" aria-hidden="true"></span>
+          <span class="btn-start__sheen" aria-hidden="true"></span>
+          <span class="btn-start__label">Start Game</span>
+        </button>
+      </nav>
+    </div>
+
+    <footer class="menu-footer">
+      <span class="footer-meta">INDEX // 01 OF 25</span>
+      <span class="footer-dot" aria-hidden="true"></span>
+      <span class="footer-meta">SEALED REPOSITORY</span>
+    </footer>
+  </main>
+
+  <!-- Placeholder Stage (ready for upcoming commits) -->
+  <section id="stage-placeholder" class="screen" aria-label="Archive Chamber" hidden>
+    <div class="placeholder-card">
+      <p class="archive-code">
+        <span class="rule-tick"></span>
+        <span>ARCHIVE G1156</span>
+        <span class="rule-tick"></span>
+      </p>
+      <h2 class="placeholder-title">Vault Unsealed</h2>
+      <p class="placeholder-text">
+        The archive corridor awaits its first mechanism. Puzzle mechanics will be
+        constructed in upcoming commits.
+      </p>
+      <button id="back-btn" class="btn-secondary" type="button">
+        Return to Menu
+      </button>
+    </div>
+  </section>
+
+  <script src="js/atmosphere.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
