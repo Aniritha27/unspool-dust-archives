@@ -81,6 +81,9 @@
           <span class="btn-start__sheen" aria-hidden="true"></span>
           <span class="btn-start__label">Start Game</span>
         </button>
+        <button id="menu-archive-btn" class="btn-secondary btn-menu-archive" type="button">
+          Archive <span id="menu-archive-count" class="archive-btn-count">(0 / 3)</span>
+        </button>
       </nav>
     </div>
 
@@ -126,8 +129,42 @@
       <div id="levels-grid" class="levels-grid" role="list" aria-label="Available puzzle levels"></div>
 
       <div class="levels-actions">
+        <button id="levels-archive-btn" class="btn-hint" type="button">
+          <span class="btn-hint__glyph" aria-hidden="true">&#10022;</span>
+          <span id="levels-archive-label">Archive (0 / 3)</span>
+        </button>
         <button id="levels-back-btn" class="btn-secondary" type="button">
           Return to Menu
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Story & Lore Archive Screen -->
+  <section id="lore-archive" class="screen screen--archive" aria-label="Story and Lore Archive" hidden>
+    <div class="archive-panel">
+      <header class="archive-header">
+        <p class="archive-code puzzle-code">
+          <span class="rule-tick"></span>
+          <span>ARCHIVE G1156 // LEDGER</span>
+          <span class="rule-tick"></span>
+        </p>
+        <h2 class="puzzle-title">Lore Archive</h2>
+        <p id="lore-intro" class="archive-intro"></p>
+      </header>
+
+      <div class="puzzle-stats archive-stats" aria-label="Archive discovery progress">
+        <span class="stat-item">
+          <span class="stat-label">Records Unsealed</span>
+          <span id="lore-stat-count" class="stat-value">0 / 3</span>
+        </span>
+      </div>
+
+      <div id="lore-list" class="lore-list" role="list" aria-label="Chamber lore entries"></div>
+
+      <div class="archive-actions">
+        <button id="archive-back-btn" class="btn-secondary" type="button">
+          Back
         </button>
       </div>
     </div>
@@ -196,6 +233,7 @@
         <p id="victory-kicker" class="victory-kicker">Seal Unbound</p>
         <p id="puzzle-victory-meta" class="victory-meta">All archive threads locked.</p>
         <p id="victory-unlock-note" class="victory-unlock-note" hidden></p>
+        <p id="victory-lore-note" class="victory-lore-note" hidden></p>
         <div class="victory-actions">
           <button id="next-level-btn" class="btn-primary-sm" type="button" hidden>
             Next Level
@@ -236,6 +274,7 @@
 
   <script src="js/atmosphere.js"></script>
   <script src="js/audio.js"></script>
+  <script src="js/lore.js"></script>
   <script src="js/puzzle.js"></script>
   <script src="js/main.js"></script>
 </body>

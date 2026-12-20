@@ -159,6 +159,97 @@
     });
   }
 
+  function renderLoreArchive(lore, refs) {
+    if (!lore || !refs.listEl) return;
+
+    const entries = lore.getEntries();
+    const unlockedCount = lore.getUnlockedCount();
+    const totalCount = lore.getTotalCount();
+
+    if (refs.introEl) {
+      refs.introEl.textContent = lore.getIntro();
+    }
+    if (refs.statCountEl) {
+      refs.statCountEl.textContent = `${unlockedCount} / ${totalCount}`;
+    }
+    if (refs.menuCountEl) {
+      refs.menuCountEl.textContent = `(${unlockedCount} / ${totalCount})`;
+    }
+    if (refs.levelsLabelEl) {
+      refs.levelsLabelEl.textContent = `Archive (${unlockedCount} / ${totalCount})`;
+    }
+
+    refs.listEl.innerHTML = "";
+
+    entries.forEach((entry) => {
+      const unlocked = lore.isUnlocked(entry.id);
+
+      const card = document.createElement("article");
+      card.setAttribute("role", "listitem");
+      card.className = unlocked ? "lore-card" : "lore-card lore-card--locked";
+      card.dataset.loreId = entry.id;
+
+      const top = document.createElement("div");
+      top.className = "lore-card__top";
+
+      const metaGroup = document.createElement("div");
+      metaGroup.className = "lore-card__meta-group";
+
+      const folioEl = document.createElement("span");
+      folioEl.className = "lore-card__folio";
+      folioEl.textContent = entry.folioCode;
+
+      const chamberEl = document.createElement("span");
+      chamberEl.className = "lore-card__chamber";
+      chamberEl.textContent = entry.chamberLabel;
+
+      metaGroup.appendChild(folioEl);
+      metaGroup.appendChild(chamberEl);
+
+      const badgeEl = document.createElement("span");
+      badgeEl.className = "lore-card__badge";
+      badgeEl.appendChild(createSvgIcon(unlocked ? "check" : "lock"));
+      const badgeText = document.createElement("span");
+      badgeText.textContent = unlocked ? "Unsealed" : "Locked";
+      badgeEl.appendChild(badgeText);
+
+      top.appendChild(metaGroup);
+      top.appendChild(badgeEl);
+      card.appendChild(top);
+
+      const titleEl = document.createElement("h3");
+      titleEl.className = "lore-card__title";
+      titleEl.textContent = unlocked ? entry.title : "Sealed Record";
+      card.appendChild(titleEl);
+
+      if (unlocked) {
+        const eraEl = document.createElement("p");
+        eraEl.className = "lore-card__era";
+        eraEl.textContent = entry.era;
+        card.appendChild(eraEl);
+
+        const bodyEl = document.createElement("p");
+        bodyEl.className = "lore-card__body";
+        bodyEl.textContent = entry.excerpt;
+        card.appendChild(bodyEl);
+
+        if (entry.quote) {
+          const quoteEl = document.createElement("blockquote");
+          quoteEl.className = "lore-card__quote";
+          quoteEl.textContent = entry.quote;
+          card.appendChild(quoteEl);
+        }
+      } else {
+        const lockedBody = document.createElement("p");
+        lockedBody.className = "lore-card__body";
+        lockedBody.textContent = `This folio remains bound beneath archival dust. ${entry.unlockHint}.`;
+        card.appendChild(lockedBody);
+      }
+
+      refs.listEl.appendChild(card);
+    });
+  }
+
   function init() {
     const dustCanvas = document.getElementById("dust-canvas");
     if (dustCanvas && window.ArchiveAtmosphere) {
@@ -168,18 +259,31 @@
 
     const menuScreen = document.getElementById("main-menu");
     const levelSelectScreen = document.getElementById("level-select");
+    const archiveScreen = document.getElementById("lore-archive");
     const gameStage = document.getElementById("game-stage");
 
     const startBtn = document.getElementById("start-btn");
+    const menuArchiveBtn = document.getElementById("menu-archive-btn");
+    const levelsArchiveBtn = document.getElementById("levels-archive-btn");
+    const archiveBackBtn = document.getElementById("archive-back-btn");
     const levelsBackBtn = document.getElementById("levels-back-btn");
     const stageLevelsBtn = document.getElementById("stage-levels-btn");
     const backBtn = document.getElementById("back-btn");
+    const victoryLoreNoteEl = document.getElementById("victory-lore-note");
 
     const levelRefs = {
       gridEl: document.getElementById("levels-grid"),
       statBestEl: document.getElementById("levels-stat-best"),
       statCompletedEl: document.getElementById("levels-stat-completed"),
       statUnlockedEl: document.getElementById("levels-stat-unlocked"),
+    };
+
+    const loreRefs = {
+      introEl: document.getElementById("lore-intro"),
+      statCountEl: document.getElementById("lore-stat-count"),
+      listEl: document.getElementById("lore-list"),
+      menuCountEl: document.getElementById("menu-archive-count"),
+      levelsLabelEl: document.getElementById("levels-archive-label"),
     };
 
     let audio = null;
@@ -189,13 +293,55 @@
       window.archiveAudio = audio;
     }
 
+    let lore = null;
+    if (window.LoreArchive) {
+      lore = new window.LoreArchive();
+      window.archiveLore = lore;
+    }
+
     let puzzle = null;
+    let previousScreenBeforeArchive = menuScreen;
+    let returnFocusAfterArchive = menuArchiveBtn || startBtn;
+    let hasSyncedInitialLore = false;
+
+    function hideVictoryLoreNote() {
+      if (victoryLoreNoteEl) {
+        victoryLoreNoteEl.hidden = true;
+        victoryLoreNoteEl.textContent = "";
+      }
+    }
+
+    function openArchive(fromScreen, returnFocusEl) {
+      previousScreenBeforeArchive = fromScreen || menuScreen;
+      returnFocusAfterArchive = returnFocusEl || null;
+      if (lore) {
+        renderLoreArchive(lore, loreRefs);
+      }
+      switchScreen(previousScreenBeforeArchive, archiveScreen, () => {
+        if (archiveBackBtn) archiveBackBtn.focus();
+      });
+    }
+
+    function closeArchive() {
+      const target = previousScreenBeforeArchive || menuScreen;
+      if (target === levelSelectScreen && puzzle) {
+        renderLevelSelect(puzzle, levelRefs, openLevel);
+      }
+      switchScreen(archiveScreen, target, () => {
+        if (returnFocusAfterArchive) {
+          returnFocusAfterArchive.focus();
+        } else if (startBtn) {
+          startBtn.focus();
+        }
+      });
+    }
 
     function openLevel(levelId) {
       if (!puzzle) return;
       if (audio && !audio.isMuted()) {
         audio.ensureContext();
       }
+      hideVictoryLoreNote();
       if (!puzzle.loadLevel(levelId, false)) return;
       switchScreen(levelSelectScreen, gameStage, () => {
         puzzle.focusFirstSpool();
@@ -240,11 +386,34 @@
         resetBtn: document.getElementById("reset-btn"),
         playAgainBtn: document.getElementById("play-again-btn"),
         audio,
-        onProgressChange: () => renderLevelSelect(puzzle, levelRefs, openLevel),
+        onProgressChange: (_stats, progress) => {
+          renderLevelSelect(puzzle, levelRefs, openLevel);
+          if (lore) {
+            const newlyUnlocked = lore.syncWithCompleted(progress.completedIds);
+            renderLoreArchive(lore, loreRefs);
+
+            if (hasSyncedInitialLore && newlyUnlocked.length > 0 && victoryLoreNoteEl) {
+              const first = newlyUnlocked[0];
+              victoryLoreNoteEl.textContent = `Lore unlocked: “${first.title}” — view it in the Archive.`;
+              victoryLoreNoteEl.hidden = false;
+            }
+          }
+          hasSyncedInitialLore = true;
+        },
       });
       puzzle.init();
       window.archivePuzzle = puzzle;
     }
+
+    if (lore) {
+      renderLoreArchive(lore, loreRefs);
+    }
+
+    // Clear lore unlock notice when replaying or advancing levels
+    const playAgainBtnEl = document.getElementById("play-again-btn");
+    const nextLevelBtnEl = document.getElementById("next-level-btn");
+    if (playAgainBtnEl) playAgainBtnEl.addEventListener("click", hideVictoryLoreNote);
+    if (nextLevelBtnEl) nextLevelBtnEl.addEventListener("click", hideVictoryLoreNote);
 
     if (startBtn) {
       startBtn.addEventListener("click", () => {
@@ -254,6 +423,22 @@
         renderLevelSelect(puzzle, levelRefs, openLevel);
         switchScreen(menuScreen, levelSelectScreen, focusFirstUnlockedLevel);
       });
+    }
+
+    if (menuArchiveBtn) {
+      menuArchiveBtn.addEventListener("click", () => {
+        openArchive(menuScreen, menuArchiveBtn);
+      });
+    }
+
+    if (levelsArchiveBtn) {
+      levelsArchiveBtn.addEventListener("click", () => {
+        openArchive(levelSelectScreen, levelsArchiveBtn);
+      });
+    }
+
+    if (archiveBackBtn) {
+      archiveBackBtn.addEventListener("click", closeArchive);
     }
 
     if (levelsBackBtn) {
@@ -266,6 +451,7 @@
 
     if (stageLevelsBtn) {
       stageLevelsBtn.addEventListener("click", () => {
+        hideVictoryLoreNote();
         renderLevelSelect(puzzle, levelRefs, openLevel);
         switchScreen(gameStage, levelSelectScreen, focusFirstUnlockedLevel);
       });
@@ -273,6 +459,7 @@
 
     if (backBtn) {
       backBtn.addEventListener("click", () => {
+        hideVictoryLoreNote();
         switchScreen(gameStage, menuScreen, () => {
           if (startBtn) startBtn.focus();
         });
@@ -282,7 +469,10 @@
     document.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
 
-      if (gameStage && !gameStage.hidden) {
+      if (archiveScreen && !archiveScreen.hidden) {
+        closeArchive();
+      } else if (gameStage && !gameStage.hidden) {
+        hideVictoryLoreNote();
         renderLevelSelect(puzzle, levelRefs, openLevel);
         switchScreen(gameStage, levelSelectScreen, focusFirstUnlockedLevel);
       } else if (levelSelectScreen && !levelSelectScreen.hidden) {
