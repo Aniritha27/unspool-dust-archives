@@ -461,9 +461,62 @@ body {
 }
 
 .btn-start:focus-visible,
-.btn-secondary:focus-visible {
+.btn-secondary:focus-visible,
+.audio-toggle:focus-visible {
   outline: 2px solid var(--brass-bright);
   outline-offset: 4px;
+}
+
+/* ==========================================================================
+   Persistent Audio Toggle Button
+   ========================================================================== */
+
+.audio-toggle {
+  position: fixed;
+  top: 1.25rem;
+  right: 1.45rem;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48rem;
+  padding: 0.48rem 0.85rem;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+  background: rgba(14, 11, 8, 0.72);
+  border: 1px solid rgba(197, 155, 87, 0.3);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  transition: color 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+}
+
+.audio-toggle:hover:not(:disabled) {
+  color: var(--brass-bright);
+  border-color: var(--brass-bright);
+  background: rgba(28, 21, 14, 0.84);
+}
+
+.audio-toggle--muted {
+  color: var(--ink-muted);
+  border-color: rgba(125, 112, 93, 0.34);
+}
+
+.audio-toggle:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.audio-icon {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
 }
 
 /* ==========================================================================
@@ -1060,6 +1113,14 @@ body {
   .menu-footer {
     font-size: 0.58rem;
     letter-spacing: 0.18em;
+  }
+
+  .audio-toggle {
+    top: 0.85rem;
+    right: 0.85rem;
+    padding: 0.4rem 0.68rem;
+    font-size: 0.58rem;
+    letter-spacing: 0.16em;
   }
 
   .puzzle-panel {

@@ -52,6 +52,7 @@
       this.victoryMetaEl = options.victoryMetaEl;
       this.resetBtn = options.resetBtn;
       this.playAgainBtn = options.playAgainBtn;
+      this.audio = options.audio || null;
 
       this.spools = [];
       this.spoolElements = [];
@@ -352,6 +353,15 @@
       const aligned = spool.current === spool.target;
       this.updateUI();
 
+      if (this.audio) {
+        this.audio.playSpoolTurn();
+        if (this.solved) {
+          this.audio.playUnlockSeal();
+        } else if (aligned) {
+          this.audio.playSpoolAlign();
+        }
+      }
+
       if (this.solved) {
         this.handleSolved();
       } else if (aligned) {
@@ -439,6 +449,10 @@
     handleReset() {
       if (this.solved) return;
       this.turns = 0;
+
+      if (this.audio) {
+        this.audio.playReset();
+      }
 
       this.spools.forEach((spool, index) => {
         // Compute clockwise delta needed to visually return to starting angle cleanly

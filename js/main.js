@@ -38,6 +38,13 @@
     const startBtn = document.getElementById("start-btn");
     const backBtn = document.getElementById("back-btn");
 
+    let audio = null;
+    if (window.ArchiveAudio) {
+      audio = new window.ArchiveAudio(document.getElementById("audio-toggle-btn"));
+      audio.init();
+      window.archiveAudio = audio;
+    }
+
     let puzzle = null;
     if (window.SpoolLockPuzzle) {
       puzzle = new window.SpoolLockPuzzle({
@@ -50,12 +57,16 @@
         victoryMetaEl: document.getElementById("puzzle-victory-meta"),
         resetBtn: document.getElementById("reset-btn"),
         playAgainBtn: document.getElementById("play-again-btn"),
+        audio,
       });
       puzzle.init();
     }
 
     if (startBtn) {
       startBtn.addEventListener("click", () => {
+        if (audio && !audio.isMuted()) {
+          audio.ensureContext();
+        }
         switchScreen(menuScreen, gameStage, () => {
           if (puzzle) {
             puzzle.focusFirstSpool();
