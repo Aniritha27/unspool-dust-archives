@@ -610,7 +610,209 @@ body {
 }
 
 /* ==========================================================================
-   Playable Archive Chamber (Commit 2: Spool Alignment Lock)
+   Level Selection Screen
+   ========================================================================== */
+
+.screen--levels {
+  padding: 1.5rem;
+  overflow-y: auto;
+  justify-content: center;
+  justify-content: safe center;
+}
+
+.levels-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: min(860px, 100%);
+  padding: 2.1rem 2rem 1.8rem;
+  background: linear-gradient(180deg, rgba(22, 17, 12, 0.86) 0%, rgba(12, 9, 7, 0.9) 100%);
+  border: 1px solid rgba(197, 155, 87, 0.3);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    0 28px 72px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(230, 201, 138, 0.14);
+}
+
+.levels-panel::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid rgba(197, 155, 87, 0.11);
+  pointer-events: none;
+}
+
+.levels-header {
+  max-width: 560px;
+}
+
+.levels-stats {
+  margin-top: 0.95rem;
+  padding: 0.45rem 1.25rem;
+  background: rgba(8, 6, 4, 0.52);
+  border: 1px solid rgba(197, 155, 87, 0.18);
+}
+
+.levels-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.15rem;
+  width: 100%;
+  margin: 1.65rem 0 1.6rem;
+}
+
+.level-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 1.45rem 1.15rem 1.3rem;
+  background: linear-gradient(180deg, rgba(30, 22, 15, 0.78) 0%, rgba(14, 10, 7, 0.88) 100%);
+  border: 1px solid rgba(197, 155, 87, 0.34);
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.46),
+    inset 0 1px 0 rgba(230, 201, 138, 0.12);
+  color: var(--ink-primary);
+  cursor: pointer;
+  transition:
+    transform 0.24s ease,
+    border-color 0.24s ease,
+    box-shadow 0.24s ease,
+    background 0.24s ease;
+}
+
+.level-card:hover:not(:disabled) {
+  transform: translateY(-3px);
+  border-color: var(--brass-bright);
+  background: linear-gradient(180deg, rgba(46, 34, 21, 0.86) 0%, rgba(20, 15, 10, 0.92) 100%);
+  box-shadow:
+    0 16px 34px rgba(0, 0, 0, 0.58),
+    0 0 22px rgba(212, 169, 92, 0.18),
+    inset 0 1px 0 rgba(255, 240, 206, 0.2);
+}
+
+.level-card:focus-visible {
+  outline: 2px solid var(--brass-bright);
+  outline-offset: 4px;
+}
+
+.level-card--completed {
+  border-color: rgba(230, 201, 138, 0.56);
+}
+
+.level-card--locked,
+.level-card:disabled {
+  cursor: not-allowed;
+  background: rgba(14, 11, 8, 0.62);
+  border-color: rgba(125, 112, 93, 0.24);
+  box-shadow: none;
+  opacity: 0.62;
+}
+
+.level-card__index {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--brass-mid);
+}
+
+.level-card--locked .level-card__index {
+  color: var(--ink-muted);
+}
+
+.level-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin: 0.2rem 0 0.1rem;
+  border-radius: 50%;
+  border: 1px solid rgba(197, 155, 87, 0.42);
+  color: var(--brass-bright);
+}
+
+.level-card--completed .level-card__icon {
+  background: rgba(230, 201, 138, 0.14);
+  border-color: var(--brass-bright);
+  box-shadow: 0 0 14px rgba(230, 201, 138, 0.24);
+}
+
+.level-card--locked .level-card__icon {
+  color: var(--ink-muted);
+  border-color: rgba(125, 112, 93, 0.3);
+}
+
+.level-card__icon svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.level-card__title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-primary);
+}
+
+.level-card__meta {
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  line-height: 1.38;
+  color: var(--ink-secondary);
+  min-height: 2.6em;
+}
+
+.level-card__status {
+  margin-top: 0.4rem;
+  padding: 0.22rem 0.62rem;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  border: 1px solid rgba(197, 155, 87, 0.3);
+  color: var(--brass-bright);
+}
+
+.level-card--completed .level-card__status {
+  background: rgba(230, 201, 138, 0.12);
+  border-color: rgba(230, 201, 138, 0.52);
+}
+
+.level-card--locked .level-card__status {
+  color: var(--ink-muted);
+  border-color: rgba(125, 112, 93, 0.26);
+}
+
+.level-card__best {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  min-height: 1.2em;
+}
+
+.levels-actions {
+  display: flex;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   Playable Archive Chamber (Spool Alignment Lock)
    ========================================================================== */
 
 .screen--stage {
@@ -635,6 +837,11 @@ body {
   box-shadow:
     0 28px 72px rgba(0, 0, 0, 0.78),
     inset 0 1px 0 rgba(230, 201, 138, 0.14);
+  transition: width 0.28s ease;
+}
+
+.puzzle-panel--wide {
+  width: min(860px, 100%);
 }
 
 .puzzle-panel::before {
@@ -761,6 +968,11 @@ body {
     radial-gradient(ellipse at center, rgba(46, 34, 21, 0.34) 0%, rgba(10, 8, 6, 0.7) 75%);
   border: 1px solid rgba(197, 155, 87, 0.18);
   transition: border-color 0.45s ease, box-shadow 0.45s ease;
+}
+
+.puzzle-board--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem;
 }
 
 .puzzle-board--solved {
@@ -957,6 +1169,23 @@ body {
   color: var(--ink-muted);
 }
 
+.spool-link-label {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brass-mid);
+}
+
+.spool-slot--linked-preview .spool-housing {
+  stroke: rgba(230, 201, 138, 0.66);
+  filter: drop-shadow(0 0 8px rgba(212, 169, 92, 0.34));
+}
+
+.spool-slot--linked-preview .spool-drum {
+  stroke: var(--brass-bright);
+}
+
 .spool-state {
   margin-top: 0.18rem;
   font-family: var(--font-mono);
@@ -1141,7 +1370,43 @@ body {
   font-family: var(--font-serif);
   font-size: 1rem;
   color: var(--ink-primary);
-  margin-bottom: 0.45rem;
+  margin-bottom: 0.25rem;
+}
+
+.victory-unlock-note {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--brass-bright);
+  margin-bottom: 0.35rem;
+}
+
+.victory-unlock-note[hidden] {
+  display: none;
+}
+
+.victory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.7rem;
+  margin-top: 0.2rem;
+}
+
+.btn-primary-sm[hidden] {
+  display: none;
+}
+
+.btn-primary-sm--secondary {
+  color: var(--brass-bright);
+  background: transparent;
+  border-color: rgba(230, 201, 138, 0.55);
+}
+
+.btn-primary-sm--secondary:hover {
+  color: #fff6e4;
+  background: rgba(197, 155, 87, 0.14);
 }
 
 .btn-primary-sm {
@@ -1255,13 +1520,42 @@ body {
     letter-spacing: 0.16em;
   }
 
-  .puzzle-panel {
+  .levels-panel {
+    padding: 1.55rem 1.15rem 1.35rem;
+  }
+
+  .levels-grid {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+    margin: 1.25rem 0 1.25rem;
+  }
+
+  .level-card {
+    padding: 1.1rem 1rem 1rem;
+  }
+
+  .level-card__meta {
+    min-height: 0;
+  }
+
+  .puzzle-panel,
+  .puzzle-panel--wide {
+    width: 100%;
     padding: 1.6rem 1.15rem 1.4rem;
   }
 
   .puzzle-board {
     gap: 0.65rem;
     padding: 1rem 0.65rem 0.95rem;
+  }
+
+  .puzzle-board--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem 0.7rem;
+  }
+
+  .spool-btn {
+    width: min(116px, 100%);
   }
 
   .spool-name {

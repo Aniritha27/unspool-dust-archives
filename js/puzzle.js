@@ -1,9 +1,7 @@
 /**
  * G1156: Unspool Dust Archives
- * Commit 2: First playable puzzle mechanism — Brass Spool Alignment Lock.
- *
- * Players rotate three brass spools clockwise in 90° steps until each spool's
- * unwound silk thread aligns with its glowing target clasp.
+ * Brass Spool Alignment Lock with three-level progression, hints, Web Audio,
+ * and persistent localStorage statistics & unlocks.
  */
 (function () {
   "use strict";
@@ -12,6 +10,7 @@
   const STEP_DEG = 90;
   const MAX_HINTS = 3;
   const STATS_STORAGE_KEY = "unspool-dust-archives:stats";
+  const PROGRESS_STORAGE_KEY = "unspool-dust-archives:progress";
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   // Target clasp coordinates on the 140x140 spool viewBox (0=N, 1=E, 2=S, 3=W)
@@ -22,12 +21,65 @@
     { x: 12, y: 70 },
   ];
 
-  // Default curated layout for the opening chamber (all 3 misaligned)
-  const INITIAL_CONFIG = [
-    { id: "I", title: "Spool I", target: 1, start: 0 },   // Target East, starts North
-    { id: "II", title: "Spool II", target: 2, start: 0 }, // Target South, starts North
-    { id: "III", title: "Spool III", target: 0, start: 3 }, // Target North, starts West
+  // Three distinct, mathematically verified levels (upper-triangular link graph => always solvable)
+  const LEVELS = [
+    {
+      id: "beginner",
+      indexLabel: "Chamber I",
+      code: "CHAMBER I // BEGINNER",
+      name: "Beginner",
+      title: "Align the Brass Spools",
+      difficulty: "3 independent spools",
+      instructions:
+        "Click each spool to turn it clockwise until its thread meets the glowing target clasp. Align all three spools to unseal this chamber.",
+      maxHints: 3,
+      spools: [
+        { id: "I", title: "Spool I", target: 1, start: 0, links: [] },   // East, starts North (1 turn)
+        { id: "II", title: "Spool II", target: 2, start: 0, links: [] }, // South, starts North (2 turns)
+        { id: "III", title: "Spool III", target: 0, start: 3, links: [] }, // North, starts West (1 turn)
+      ],
+    },
+    {
+      id: "intermediate",
+      indexLabel: "Chamber II",
+      code: "CHAMBER II // INTERMEDIATE",
+      name: "Intermediate",
+      title: "Twin Tension Lock",
+      difficulty: "4 spools · linked pair",
+      instructions:
+        "Turning Spool I also advances Spool II clockwise. Balance the coupled pair and align all four threads to break the seal.",
+      maxHints: 3,
+      spools: [
+        { id: "I", title: "Spool I", target: 2, start: 0, links: [1] },  // South, starts North; links II
+        { id: "II", title: "Spool II", target: 3, start: 3, links: [] }, // West, starts aligned (pulled off by I)
+        { id: "III", title: "Spool III", target: 0, start: 1, links: [] }, // North, starts East
+        { id: "IV", title: "Spool IV", target: 1, start: 3, links: [] }, // East, starts West
+      ],
+    },
+    {
+      id: "expert",
+      indexLabel: "Chamber III",
+      code: "CHAMBER III // EXPERT",
+      name: "Expert",
+      title: "Vault Weaver Seal",
+      difficulty: "4 spools · cascading links",
+      instructions:
+        "Spool I drives II and III, while both II and III drive IV. Unwind the upper gears first so every thread locks in harmony.",
+      maxHints: 3,
+      spools: [
+        { id: "I", title: "Spool I", target: 1, start: 0, links: [1, 2] }, // East, starts North; links II, III
+        { id: "II", title: "Spool II", target: 2, start: 3, links: [3] },  // South, starts West; links IV
+        { id: "III", title: "Spool III", target: 3, start: 0, links: [3] }, // West, starts North; links IV
+        { id: "IV", title: "Spool IV", target: 0, start: 3, links: [] },   // North, starts West
+      ],
+    },
   ];
+
+  const LEVEL_IDS = LEVELS.map((level) => level.id);
+
+  function getLevelIndex(levelId) {
+    return LEVELS.findIndex((level) => level.id === levelId);
+  }
 
   function createSvgEl(tag, attrs) {
     const el = document.createElementNS(SVG_NS, tag);
@@ -43,6 +95,14 @@
     return Math.floor(Math.random() * max);
   }
 
+  function isPositiveInt(value) {
+    return typeof value === "number" && Number.isInteger(value) && value >= 1;
+  }
+
+  function isNonNegativeInt(value) {
+    return typeof value === "number" && Number.isInteger(value) && value >= 0;
+  }
+
   function loadStats() {
     const fallback = { bestTurns: null, completedCount: 0 };
     try {
@@ -54,21 +114,10 @@
         return fallback;
       }
 
-      const bestTurns =
-        typeof parsed.bestTurns === "number" &&
-        Number.isInteger(parsed.bestTurns) &&
-        parsed.bestTurns >= 1
-          ? parsed.bestTurns
-          : null;
-
-      const completedCount =
-        typeof parsed.completedCount === "number" &&
-        Number.isInteger(parsed.completedCount) &&
-        parsed.completedCount >= 0
-          ? parsed.completedCount
-          : 0;
-
-      return { bestTurns, completedCount };
+      return {
+        bestTurns: isPositiveInt(parsed.bestTurns) ? parsed.bestTurns : null,
+        completedCount: isNonNegativeInt(parsed.completedCount) ? parsed.completedCount : 0,
+      };
     } catch (_) {
       return fallback;
     }
@@ -88,8 +137,89 @@
     }
   }
 
+  function defaultProgress() {
+    return {
+      unlockedIds: ["beginner"],
+      completedIds: [],
+      levelBests: {},
+    };
+  }
+
+  function loadProgress() {
+    const fallback = defaultProgress();
+    try {
+      const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
+      if (!raw) return fallback;
+
+      const parsed = JSON.parse(raw);
+      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+        return fallback;
+      }
+
+      const unlockedSet = new Set(["beginner"]);
+      if (Array.isArray(parsed.unlockedIds)) {
+        parsed.unlockedIds.forEach((id) => {
+          if (LEVEL_IDS.includes(id)) unlockedSet.add(id);
+        });
+      }
+
+      const completedSet = new Set();
+      if (Array.isArray(parsed.completedIds)) {
+        parsed.completedIds.forEach((id) => {
+          if (LEVEL_IDS.includes(id)) completedSet.add(id);
+        });
+      }
+
+      // Ensure logical progression integrity: completing a level unlocks the next one
+      LEVELS.forEach((level, idx) => {
+        if (completedSet.has(level.id)) {
+          unlockedSet.add(level.id);
+          if (idx + 1 < LEVELS.length) {
+            unlockedSet.add(LEVELS[idx + 1].id);
+          }
+        }
+      });
+
+      const levelBests = {};
+      if (parsed.levelBests && typeof parsed.levelBests === "object" && !Array.isArray(parsed.levelBests)) {
+        LEVEL_IDS.forEach((id) => {
+          if (isPositiveInt(parsed.levelBests[id])) {
+            levelBests[id] = parsed.levelBests[id];
+          }
+        });
+      }
+
+      return {
+        unlockedIds: LEVEL_IDS.filter((id) => unlockedSet.has(id)),
+        completedIds: LEVEL_IDS.filter((id) => completedSet.has(id)),
+        levelBests,
+      };
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveProgress(progress) {
+    try {
+      window.localStorage.setItem(
+        PROGRESS_STORAGE_KEY,
+        JSON.stringify({
+          unlockedIds: progress.unlockedIds,
+          completedIds: progress.completedIds,
+          levelBests: progress.levelBests,
+        })
+      );
+    } catch (_) {
+      // Ignore storage errors (private mode / quota / blocked storage).
+    }
+  }
+
   class SpoolLockPuzzle {
     constructor(options) {
+      this.panelEl = options.panelEl || null;
+      this.levelCodeEl = options.levelCodeEl || null;
+      this.titleEl = options.titleEl || null;
+      this.instructionsEl = options.instructionsEl || null;
       this.boardEl = options.boardEl;
       this.bridgeEl = options.bridgeEl;
       this.alignedEl = options.alignedEl;
@@ -105,11 +235,17 @@
       this.hintTextEl = options.hintTextEl || null;
       this.hintExhaustedEl = options.hintExhaustedEl || null;
       this.victoryEl = options.victoryEl;
+      this.victoryKickerEl = options.victoryKickerEl || null;
       this.victoryMetaEl = options.victoryMetaEl;
+      this.victoryUnlockNoteEl = options.victoryUnlockNoteEl || null;
+      this.nextLevelBtn = options.nextLevelBtn || null;
       this.resetBtn = options.resetBtn;
       this.playAgainBtn = options.playAgainBtn;
       this.audio = options.audio || null;
+      this.onProgressChange = typeof options.onProgressChange === "function" ? options.onProgressChange : null;
 
+      this.currentLevelIndex = 0;
+      this.maxHints = MAX_HINTS;
       this.spools = [];
       this.spoolElements = [];
       this.turns = 0;
@@ -117,10 +253,14 @@
       this.hintCycle = 0;
       this.activeHintSpoolIndex = null;
       this.solved = false;
+
+      // Preserve existing global stats key and add separate progression record
       this.stats = loadStats();
+      this.progress = loadProgress();
 
       this.handleReset = this.handleReset.bind(this);
       this.handlePlayAgain = this.handlePlayAgain.bind(this);
+      this.handleNextLevel = this.handleNextLevel.bind(this);
       this.handleHint = this.handleHint.bind(this);
     }
 
@@ -136,21 +276,90 @@
       if (this.playAgainBtn) {
         this.playAgainBtn.addEventListener("click", this.handlePlayAgain);
       }
+      if (this.nextLevelBtn) {
+        this.nextLevelBtn.addEventListener("click", this.handleNextLevel);
+      }
 
-      this.loadConfig(INITIAL_CONFIG);
+      this.loadLevel("beginner", false);
+      this.notifyProgressChange();
     }
 
-    loadConfig(config) {
+    getLevels() {
+      return LEVELS;
+    }
+
+    getCurrentLevel() {
+      return LEVELS[this.currentLevelIndex] || LEVELS[0];
+    }
+
+    getStats() {
+      return {
+        bestTurns: this.stats.bestTurns,
+        completedCount: this.stats.completedCount,
+      };
+    }
+
+    getProgress() {
+      return {
+        unlockedIds: [...this.progress.unlockedIds],
+        completedIds: [...this.progress.completedIds],
+        levelBests: { ...this.progress.levelBests },
+      };
+    }
+
+    isLevelUnlocked(levelId) {
+      return this.progress.unlockedIds.includes(levelId);
+    }
+
+    isLevelCompleted(levelId) {
+      return this.progress.completedIds.includes(levelId);
+    }
+
+    loadLevel(levelId, shuffled) {
+      const idx = getLevelIndex(levelId);
+      if (idx === -1) return false;
+      if (!this.isLevelUnlocked(levelId)) return false;
+
+      this.currentLevelIndex = idx;
+      const level = LEVELS[idx];
+      this.maxHints = level.maxHints || MAX_HINTS;
+
+      this.updateLevelHeader(level);
+      const spoolConfig = shuffled ? this.buildShuffledConfig(level) : level.spools;
+      this.loadConfig(spoolConfig, level);
+      return true;
+    }
+
+    updateLevelHeader(level) {
+      if (this.levelCodeEl) {
+        this.levelCodeEl.textContent = level.code;
+      }
+      if (this.titleEl) {
+        this.titleEl.textContent = level.title;
+      }
+      if (this.instructionsEl) {
+        this.instructionsEl.textContent = level.instructions;
+      }
+      if (this.panelEl) {
+        this.panelEl.classList.toggle("puzzle-panel--wide", level.spools.length >= 4);
+      }
+      if (this.boardEl) {
+        this.boardEl.classList.toggle("puzzle-board--4", level.spools.length >= 4);
+      }
+    }
+
+    loadConfig(config, level) {
       this.spools = config.map((item) => ({
         id: item.id,
         title: item.title,
         target: item.target,
         start: item.start,
         current: item.start,
+        links: Array.isArray(item.links) ? [...item.links] : [],
         visualDeg: item.start * STEP_DEG,
       }));
       this.turns = 0;
-      this.hintsRemaining = MAX_HINTS;
+      this.hintsRemaining = this.maxHints;
       this.hintCycle = 0;
       this.activeHintSpoolIndex = null;
       this.solved = false;
@@ -168,6 +377,16 @@
         this.victoryEl.hidden = true;
         this.victoryEl.classList.remove("puzzle-victory--visible");
       }
+      if (this.victoryUnlockNoteEl) {
+        this.victoryUnlockNoteEl.hidden = true;
+        this.victoryUnlockNoteEl.textContent = "";
+      }
+      if (this.nextLevelBtn) {
+        this.nextLevelBtn.hidden = true;
+      }
+      if (this.playAgainBtn) {
+        this.playAgainBtn.classList.remove("btn-primary-sm--secondary");
+      }
       if (this.boardEl) {
         this.boardEl.classList.remove("puzzle-board--solved");
       }
@@ -175,23 +394,41 @@
         this.resetBtn.disabled = false;
       }
 
-      this.announce("Chamber ready. Three brass spools are misaligned.");
+      const activeLevel = level || this.getCurrentLevel();
+      this.announce(`${activeLevel.name} chamber ready. ${this.spools.length} brass spools await alignment.`);
     }
 
-    buildShuffledConfig() {
-      const config = INITIAL_CONFIG.map((item) => {
-        const target = randomInt(4);
-        // Ensure every spool begins at least one turn away from its clasp
-        const offset = 1 + randomInt(3);
-        const start = (target + offset) % 4;
-        return {
-          id: item.id,
-          title: item.title,
-          target,
-          start,
-        };
-      });
-      return config;
+    buildShuffledConfig(level) {
+      const targetLevel = level || this.getCurrentLevel();
+      const base = targetLevel.spools;
+
+      // Try until at least half the spools (min 2) begin misaligned
+      for (let attempt = 0; attempt < 16; attempt += 1) {
+        const candidate = base.map((item) => {
+          const target = randomInt(4);
+          const offset = 1 + randomInt(3);
+          const start = (target + offset) % 4;
+          return {
+            id: item.id,
+            title: item.title,
+            target,
+            start,
+            links: Array.isArray(item.links) ? [...item.links] : [],
+          };
+        });
+        const misaligned = candidate.filter((s) => s.start !== s.target).length;
+        if (misaligned >= Math.min(2, candidate.length)) {
+          return candidate;
+        }
+      }
+
+      return base.map((item) => ({
+        id: item.id,
+        title: item.title,
+        target: item.target,
+        start: (item.target + 2) % 4,
+        links: Array.isArray(item.links) ? [...item.links] : [],
+      }));
     }
 
     renderBoard() {
@@ -208,6 +445,13 @@
         btn.dataset.spoolIndex = String(index);
         btn.addEventListener("click", () => this.rotateSpool(index));
 
+        if (spool.links.length > 0) {
+          btn.addEventListener("pointerenter", () => this.setLinkPreview(index, true));
+          btn.addEventListener("pointerleave", () => this.setLinkPreview(index, false));
+          btn.addEventListener("focus", () => this.setLinkPreview(index, true));
+          btn.addEventListener("blur", () => this.setLinkPreview(index, false));
+        }
+
         const dial = this.buildSpoolSvg(spool);
         btn.appendChild(dial);
 
@@ -222,11 +466,19 @@
         targetEl.className = "spool-target-label";
         targetEl.textContent = `Target: ${DIRECTIONS[spool.target]}`;
 
-        const stateEl = document.createElement("span");
-        stateEl.className = "spool-state";
-
         caption.appendChild(nameEl);
         caption.appendChild(targetEl);
+
+        if (spool.links.length > 0) {
+          const linkEl = document.createElement("span");
+          linkEl.className = "spool-link-label";
+          const linkedNumerals = spool.links.map((i) => this.spools[i].id).join(", ");
+          linkEl.textContent = `Links: ${linkedNumerals}`;
+          caption.appendChild(linkEl);
+        }
+
+        const stateEl = document.createElement("span");
+        stateEl.className = "spool-state";
         caption.appendChild(stateEl);
 
         card.appendChild(btn);
@@ -240,6 +492,27 @@
           clasp: dial.querySelector(".spool-clasp"),
           stateEl,
         });
+      });
+    }
+
+    setLinkPreview(sourceIndex, active) {
+      if (this.solved) return;
+      const source = this.spools[sourceIndex];
+      if (!source || source.links.length === 0) return;
+
+      source.links.forEach((targetIdx) => {
+        const refs = this.spoolElements[targetIdx];
+        if (refs && refs.card) {
+          refs.card.classList.toggle("spool-slot--linked-preview", active);
+        }
+      });
+    }
+
+    clearAllLinkPreviews() {
+      this.spoolElements.forEach((refs) => {
+        if (refs && refs.card) {
+          refs.card.classList.remove("spool-slot--linked-preview");
+        }
       });
     }
 
@@ -307,7 +580,6 @@
       });
       rotor.style.transform = `rotate(${spool.visualDeg}deg)`;
 
-      // Outer brass flange
       rotor.appendChild(
         createSvgEl("circle", {
           cx: 70,
@@ -317,7 +589,6 @@
         })
       );
 
-      // Wound concentric thread grooves
       [30, 25, 20].forEach((r) => {
         rotor.appendChild(
           createSvgEl("circle", {
@@ -329,7 +600,6 @@
         );
       });
 
-      // Spool cross-spokes for tactile rotational feedback
       [
         [70, 50, 70, 56],
         [70, 84, 70, 90],
@@ -347,7 +617,6 @@
         );
       });
 
-      // Extending silk thread indicator pointing North (0°) before rotation
       rotor.appendChild(
         createSvgEl("line", {
           x1: 70,
@@ -368,7 +637,6 @@
 
       svg.appendChild(rotor);
 
-      // Stationary center hub etched with Roman numeral
       svg.appendChild(
         createSvgEl("circle", {
           cx: 70,
@@ -410,14 +678,30 @@
 
     rotateSpool(index) {
       if (this.solved) return;
-      const spool = this.spools[index];
-      if (!spool) return;
+      const primary = this.spools[index];
+      if (!primary) return;
 
-      spool.current = (spool.current + 1) % 4;
-      spool.visualDeg += STEP_DEG;
+      const affectedIndices = [index, ...primary.links.filter((i) => i !== index && this.spools[i])];
+      let anyNewlyAligned = false;
+
+      affectedIndices.forEach((spoolIdx) => {
+        const spool = this.spools[spoolIdx];
+        spool.current = (spool.current + 1) % 4;
+        spool.visualDeg += STEP_DEG;
+
+        if (spool.current === spool.target) {
+          anyNewlyAligned = true;
+        }
+
+        const refs = this.spoolElements[spoolIdx];
+        if (refs && refs.rotor) {
+          refs.rotor.style.transform = `rotate(${spool.visualDeg}deg)`;
+        }
+      });
+
       this.turns += 1;
 
-      if (this.activeHintSpoolIndex === index) {
+      if (this.activeHintSpoolIndex !== null && affectedIndices.includes(this.activeHintSpoolIndex)) {
         this.activeHintSpoolIndex = null;
         if (this.hintsRemaining <= 0) {
           this.showHintMessage("", true);
@@ -426,29 +710,26 @@
         }
       }
 
-      const refs = this.spoolElements[index];
-      if (refs && refs.rotor) {
-        refs.rotor.style.transform = `rotate(${spool.visualDeg}deg)`;
-      }
-
-      const aligned = spool.current === spool.target;
       this.updateUI();
 
       if (this.audio) {
         this.audio.playSpoolTurn();
         if (this.solved) {
           this.audio.playUnlockSeal();
-        } else if (aligned) {
+        } else if (anyNewlyAligned) {
           this.audio.playSpoolAlign();
         }
       }
 
       if (this.solved) {
         this.handleSolved();
-      } else if (aligned) {
-        this.announce(`${spool.title} aligned to ${DIRECTIONS[spool.target]}.`);
+      } else if (affectedIndices.length > 1) {
+        const movedNames = affectedIndices.map((i) => this.spools[i].id).join(", ");
+        this.announce(`${primary.title} turned with linked spools (${movedNames}).`);
+      } else if (primary.current === primary.target) {
+        this.announce(`${primary.title} aligned to ${DIRECTIONS[primary.target]}.`);
       } else {
-        this.announce(`${spool.title} turned to ${DIRECTIONS[spool.current]}.`);
+        this.announce(`${primary.title} turned to ${DIRECTIONS[primary.current]}.`);
       }
     }
 
@@ -468,7 +749,7 @@
         this.turnsEl.textContent = String(this.turns);
       }
       if (this.hintsEl) {
-        this.hintsEl.textContent = `${this.hintsRemaining} / ${MAX_HINTS}`;
+        this.hintsEl.textContent = `${this.hintsRemaining} / ${this.maxHints}`;
       }
       if (this.hintBtn) {
         const exhausted = this.hintsRemaining <= 0;
@@ -476,8 +757,8 @@
         this.hintBtn.setAttribute(
           "aria-label",
           exhausted
-            ? "Get Hint (0 of 3 remaining, all hints used)"
-            : `Get Hint (${this.hintsRemaining} of ${MAX_HINTS} remaining)`
+            ? `Get Hint (0 of ${this.maxHints} remaining, all hints used)`
+            : `Get Hint (${this.hintsRemaining} of ${this.maxHints} remaining)`
         );
       }
       if (this.hintBtnLabelEl) {
@@ -495,11 +776,16 @@
         refs.card.classList.toggle("spool-slot--hinted", isHinted);
         refs.btn.classList.toggle("spool-btn--aligned", isAligned);
         refs.btn.disabled = this.solved;
+
+        const linkDesc =
+          spool.links.length > 0
+            ? ` Also turns Spool ${spool.links.map((i) => this.spools[i].id).join(" and ")}.`
+            : "";
         refs.btn.setAttribute(
           "aria-label",
           `${spool.title}, pointing ${DIRECTIONS[spool.current]}, target ${DIRECTIONS[spool.target]}${
             isAligned ? ", aligned" : ""
-          }. Activate to rotate clockwise.`
+          }.${linkDesc} Activate to rotate clockwise.`
         );
         refs.stateEl.textContent = isAligned ? "Aligned" : "Loose";
       });
@@ -527,7 +813,7 @@
 
       if (this.hintsRemaining <= 0) {
         this.showHintMessage("", true);
-        this.announce("All 3 hints have been used for this attempt.");
+        this.announce(`All ${this.maxHints} hints have been used for this attempt.`);
         return;
       }
 
@@ -537,8 +823,12 @@
 
       if (misalignedIndices.length === 0) return;
 
-      // Cycle across misaligned spools on consecutive hints so feedback stays varied
-      const pick = misalignedIndices[this.hintCycle % misalignedIndices.length];
+      // On linked chambers, prioritizing the earliest misaligned spool follows the upper-triangular lock cleanly.
+      const hasLinks = this.spools.some((spool) => spool.links.length > 0);
+      const pick = hasLinks
+        ? misalignedIndices[0]
+        : misalignedIndices[this.hintCycle % misalignedIndices.length];
+
       this.hintCycle += 1;
       this.hintsRemaining -= 1;
       this.activeHintSpoolIndex = pick.idx;
@@ -552,25 +842,30 @@
       const hintWord = this.hintsRemaining === 1 ? "hint" : "hints";
       this.announce(
         exhausted
-          ? `${hintText} All 3 hints have been used for this attempt.`
+          ? `${hintText} All ${this.maxHints} hints have been used for this attempt.`
           : `${hintText} ${this.hintsRemaining} ${hintWord} remaining.`
       );
     }
 
     buildHintText(spool, stepsAway, variantSeed) {
       const currentDir = DIRECTIONS[spool.current];
+      const linkNote =
+        spool.links.length > 0
+          ? ` (Remember: it also pulls Spool ${spool.links.map((i) => this.spools[i].id).join(" & ")}.)`
+          : "";
+
       const templates = {
         1: [
-          `Focus on ${spool.title}: its thread sits just shy of its clasp while facing ${currentDir}.`,
-          `A single clockwise turn on ${spool.title} from ${currentDir} will settle its lock.`,
+          `Focus on ${spool.title}: its thread sits just shy of its clasp while facing ${currentDir}.${linkNote}`,
+          `A single clockwise turn on ${spool.title} from ${currentDir} will settle its lock.${linkNote}`,
         ],
         2: [
-          `${spool.title} points directly away from its seal. Rotate it clockwise from ${currentDir} to close the gap.`,
-          `Look to ${spool.title}: facing ${currentDir}, it rests opposite its mark and needs more tension.`,
+          `${spool.title} points directly away from its seal. Rotate it clockwise from ${currentDir} to close the gap.${linkNote}`,
+          `Look to ${spool.title}: facing ${currentDir}, it rests opposite its mark and needs more tension.${linkNote}`,
         ],
         3: [
-          `${spool.title} has swept past its clasp toward ${currentDir}. Continue turning it clockwise around the dial.`,
-          `Attend to ${spool.title}: from ${currentDir}, keep winding clockwise to bring its thread back toward the seal.`,
+          `${spool.title} has swept past its clasp toward ${currentDir}. Continue turning it clockwise around the dial.${linkNote}`,
+          `Attend to ${spool.title}: from ${currentDir}, keep winding clockwise to bring its thread back toward the seal.${linkNote}`,
         ],
       };
 
@@ -588,6 +883,7 @@
       }
       if (this.hintExhaustedEl) {
         this.hintExhaustedEl.hidden = !showExhausted;
+        this.hintExhaustedEl.textContent = `All ${this.maxHints} hints have been used for this attempt.`;
       }
     }
 
@@ -619,18 +915,41 @@
 
     handleSolved() {
       this.activeHintSpoolIndex = null;
+      this.clearAllLinkPreviews();
       this.clearHintPanel();
 
-      const isNewBest = this.stats.bestTurns === null || this.turns < this.stats.bestTurns;
-      if (isNewBest) {
+      const level = this.getCurrentLevel();
+      const isNewGlobalBest = this.stats.bestTurns === null || this.turns < this.stats.bestTurns;
+      if (isNewGlobalBest) {
         this.stats.bestTurns = this.turns;
       }
       this.stats.completedCount += 1;
       saveStats(this.stats);
+
+      // Update per-level completion and unlock next level
+      const prevLevelBest = this.progress.levelBests[level.id];
+      const isNewLevelBest = !isPositiveInt(prevLevelBest) || this.turns < prevLevelBest;
+      if (isNewLevelBest) {
+        this.progress.levelBests[level.id] = this.turns;
+      }
+
+      if (!this.progress.completedIds.includes(level.id)) {
+        this.progress.completedIds.push(level.id);
+      }
+
+      const nextLevel = LEVELS[this.currentLevelIndex + 1] || null;
+      let unlockedNextNow = false;
+      if (nextLevel && !this.progress.unlockedIds.includes(nextLevel.id)) {
+        this.progress.unlockedIds.push(nextLevel.id);
+        unlockedNextNow = true;
+      }
+
+      saveProgress(this.progress);
       this.updateStatsUI();
+      this.notifyProgressChange();
 
       if (this.statsContainerEl) {
-        this.statsContainerEl.classList.toggle("puzzle-stats--highlight", isNewBest);
+        this.statsContainerEl.classList.toggle("puzzle-stats--highlight", isNewGlobalBest);
       }
 
       if (this.boardEl) {
@@ -639,22 +958,57 @@
       if (this.resetBtn) {
         this.resetBtn.disabled = true;
       }
+
+      if (this.victoryKickerEl) {
+        this.victoryKickerEl.textContent = `${level.name} Seal Unbound`;
+      }
+
       if (this.victoryMetaEl) {
         const turnWord = this.turns === 1 ? "turn" : "turns";
-        const bestNote = isNewBest ? " New personal best!" : "";
-        this.victoryMetaEl.textContent = `All three archive threads locked in ${this.turns} ${turnWord}.${bestNote}`;
+        const bestNote = isNewGlobalBest ? " New personal best!" : "";
+        this.victoryMetaEl.textContent = `All ${this.spools.length} archive threads locked in ${this.turns} ${turnWord}.${bestNote}`;
       }
+
+      if (this.victoryUnlockNoteEl) {
+        if (nextLevel && unlockedNextNow) {
+          this.victoryUnlockNoteEl.textContent = `${nextLevel.name} chamber unlocked.`;
+          this.victoryUnlockNoteEl.hidden = false;
+        } else if (!nextLevel) {
+          this.victoryUnlockNoteEl.textContent = "All three archive chambers have been unsealed.";
+          this.victoryUnlockNoteEl.hidden = false;
+        } else {
+          this.victoryUnlockNoteEl.hidden = true;
+        }
+      }
+
+      if (this.nextLevelBtn) {
+        this.nextLevelBtn.hidden = !nextLevel;
+        if (nextLevel) {
+          this.nextLevelBtn.textContent = `Next: ${nextLevel.name}`;
+        }
+      }
+
+      if (this.playAgainBtn) {
+        this.playAgainBtn.classList.toggle("btn-primary-sm--secondary", Boolean(nextLevel));
+      }
+
       if (this.victoryEl) {
         this.victoryEl.hidden = false;
         void this.victoryEl.offsetWidth;
         this.victoryEl.classList.add("puzzle-victory--visible");
       }
 
+      const unlockAnnouncement =
+        nextLevel && unlockedNextNow ? ` ${nextLevel.name} chamber unlocked.` : "";
       this.announce(
-        `Archive seal unbound in ${this.turns} turns.${isNewBest ? " New personal best." : ""}`
+        `${level.name} seal unbound in ${this.turns} turns.${
+          isNewGlobalBest ? " New personal best." : ""
+        }${unlockAnnouncement}`
       );
 
-      if (this.playAgainBtn) {
+      if (nextLevel && this.nextLevelBtn) {
+        this.nextLevelBtn.focus();
+      } else if (this.playAgainBtn) {
         this.playAgainBtn.focus();
       }
     }
@@ -663,6 +1017,7 @@
       if (this.solved) return;
       this.turns = 0;
       this.activeHintSpoolIndex = null;
+      this.clearAllLinkPreviews();
 
       if (this.audio) {
         this.audio.playReset();
@@ -675,7 +1030,6 @@
       }
 
       this.spools.forEach((spool, index) => {
-        // Compute clockwise delta needed to visually return to starting angle cleanly
         const currentMod = ((spool.current % 4) + 4) % 4;
         const deltaSteps = (spool.start - currentMod + 4) % 4;
         spool.current = spool.start;
@@ -693,7 +1047,15 @@
     }
 
     handlePlayAgain() {
-      this.loadConfig(this.buildShuffledConfig());
+      const level = this.getCurrentLevel();
+      this.loadConfig(this.buildShuffledConfig(level), level);
+      this.focusFirstSpool();
+    }
+
+    handleNextLevel() {
+      const nextLevel = LEVELS[this.currentLevelIndex + 1];
+      if (!nextLevel || !this.isLevelUnlocked(nextLevel.id)) return;
+      this.loadLevel(nextLevel.id, false);
       this.focusFirstSpool();
     }
 
@@ -701,6 +1063,12 @@
       const first = this.spoolElements[0];
       if (first && first.btn && !first.btn.disabled) {
         first.btn.focus();
+      }
+    }
+
+    notifyProgressChange() {
+      if (this.onProgressChange) {
+        this.onProgressChange(this.getStats(), this.getProgress());
       }
     }
 
