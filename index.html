@@ -117,6 +117,11 @@
           <span class="hud-label">Turns</span>
           <span id="puzzle-turns" class="hud-value">0</span>
         </div>
+        <span class="hud-divider" aria-hidden="true"></span>
+        <div class="hud-stat">
+          <span class="hud-label">Hints</span>
+          <span id="puzzle-hints" class="hud-value">3 / 3</span>
+        </div>
       </div>
 
       <div class="puzzle-mechanism">
@@ -125,6 +130,13 @@
       </div>
 
       <p id="puzzle-status" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+
+      <div id="hint-panel" class="puzzle-hint-panel" role="status" aria-live="polite" hidden>
+        <p id="hint-text" class="hint-panel__text"></p>
+        <p id="hint-exhausted" class="hint-panel__exhausted" hidden>
+          All 3 hints have been used for this attempt.
+        </p>
+      </div>
 
       <div id="puzzle-victory" class="puzzle-victory" role="status" aria-live="polite" hidden>
         <p class="victory-kicker">Seal Unbound</p>
@@ -135,6 +147,16 @@
       </div>
 
       <div class="puzzle-actions">
+        <button
+          id="hint-btn"
+          class="btn-hint"
+          type="button"
+          aria-controls="hint-panel"
+          aria-label="Get Hint (3 of 3 remaining)"
+        >
+          <span class="btn-hint__glyph" aria-hidden="true">&#10022;</span>
+          <span id="hint-btn-label">Get Hint (3)</span>
+        </button>
         <button id="reset-btn" class="btn-secondary" type="button">
           Reset Spools
         </button>

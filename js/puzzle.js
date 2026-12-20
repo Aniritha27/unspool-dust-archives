@@ -10,6 +10,7 @@
 
   const DIRECTIONS = ["North", "East", "South", "West"];
   const STEP_DEG = 90;
+  const MAX_HINTS = 3;
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   // Target clasp coordinates on the 140x140 spool viewBox (0=N, 1=E, 2=S, 3=W)
@@ -47,7 +48,13 @@
       this.bridgeEl = options.bridgeEl;
       this.alignedEl = options.alignedEl;
       this.turnsEl = options.turnsEl;
+      this.hintsEl = options.hintsEl || null;
       this.statusEl = options.statusEl;
+      this.hintBtn = options.hintBtn || null;
+      this.hintBtnLabelEl = options.hintBtnLabelEl || null;
+      this.hintPanelEl = options.hintPanelEl || null;
+      this.hintTextEl = options.hintTextEl || null;
+      this.hintExhaustedEl = options.hintExhaustedEl || null;
       this.victoryEl = options.victoryEl;
       this.victoryMetaEl = options.victoryMetaEl;
       this.resetBtn = options.resetBtn;
@@ -57,15 +64,22 @@
       this.spools = [];
       this.spoolElements = [];
       this.turns = 0;
+      this.hintsRemaining = MAX_HINTS;
+      this.hintCycle = 0;
+      this.activeHintSpoolIndex = null;
       this.solved = false;
 
       this.handleReset = this.handleReset.bind(this);
       this.handlePlayAgain = this.handlePlayAgain.bind(this);
+      this.handleHint = this.handleHint.bind(this);
     }
 
     init() {
       if (!this.boardEl) return;
 
+      if (this.hintBtn) {
+        this.hintBtn.addEventListener("click", this.handleHint);
+      }
       if (this.resetBtn) {
         this.resetBtn.addEventListener("click", this.handleReset);
       }
@@ -86,10 +100,14 @@
         visualDeg: item.start * STEP_DEG,
       }));
       this.turns = 0;
+      this.hintsRemaining = MAX_HINTS;
+      this.hintCycle = 0;
+      this.activeHintSpoolIndex = null;
       this.solved = false;
 
       this.renderBoard();
       this.renderBridge();
+      this.clearHintPanel();
       this.updateUI();
 
       if (this.victoryEl) {
@@ -345,6 +363,15 @@
       spool.visualDeg += STEP_DEG;
       this.turns += 1;
 
+      if (this.activeHintSpoolIndex === index) {
+        this.activeHintSpoolIndex = null;
+        if (this.hintsRemaining <= 0) {
+          this.showHintMessage("", true);
+        } else {
+          this.clearHintPanel();
+        }
+      }
+
       const refs = this.spoolElements[index];
       if (refs && refs.rotor) {
         refs.rotor.style.transform = `rotate(${spool.visualDeg}deg)`;
@@ -386,13 +413,32 @@
       if (this.turnsEl) {
         this.turnsEl.textContent = String(this.turns);
       }
+      if (this.hintsEl) {
+        this.hintsEl.textContent = `${this.hintsRemaining} / ${MAX_HINTS}`;
+      }
+      if (this.hintBtn) {
+        const exhausted = this.hintsRemaining <= 0;
+        this.hintBtn.disabled = this.solved || exhausted;
+        this.hintBtn.setAttribute(
+          "aria-label",
+          exhausted
+            ? "Get Hint (0 of 3 remaining, all hints used)"
+            : `Get Hint (${this.hintsRemaining} of ${MAX_HINTS} remaining)`
+        );
+      }
+      if (this.hintBtnLabelEl) {
+        this.hintBtnLabelEl.textContent =
+          this.hintsRemaining > 0 ? `Get Hint (${this.hintsRemaining})` : "No Hints Left";
+      }
 
       this.spools.forEach((spool, index) => {
         const isAligned = spool.current === spool.target;
+        const isHinted = !this.solved && !isAligned && this.activeHintSpoolIndex === index;
         const refs = this.spoolElements[index];
         if (!refs) return;
 
         refs.card.classList.toggle("spool-slot--aligned", isAligned);
+        refs.card.classList.toggle("spool-slot--hinted", isHinted);
         refs.btn.classList.toggle("spool-btn--aligned", isAligned);
         refs.btn.disabled = this.solved;
         refs.btn.setAttribute(
@@ -422,7 +468,90 @@
       }
     }
 
+    handleHint() {
+      if (this.solved) return;
+
+      if (this.hintsRemaining <= 0) {
+        this.showHintMessage("", true);
+        this.announce("All 3 hints have been used for this attempt.");
+        return;
+      }
+
+      const misalignedIndices = this.spools
+        .map((spool, idx) => ({ idx, steps: (spool.target - spool.current + 4) % 4 }))
+        .filter((entry) => entry.steps > 0);
+
+      if (misalignedIndices.length === 0) return;
+
+      // Cycle across misaligned spools on consecutive hints so feedback stays varied
+      const pick = misalignedIndices[this.hintCycle % misalignedIndices.length];
+      this.hintCycle += 1;
+      this.hintsRemaining -= 1;
+      this.activeHintSpoolIndex = pick.idx;
+
+      const spool = this.spools[pick.idx];
+      const hintText = this.buildHintText(spool, pick.steps, this.hintCycle);
+      const exhausted = this.hintsRemaining === 0;
+
+      this.showHintMessage(hintText, exhausted);
+      this.updateUI();
+      const hintWord = this.hintsRemaining === 1 ? "hint" : "hints";
+      this.announce(
+        exhausted
+          ? `${hintText} All 3 hints have been used for this attempt.`
+          : `${hintText} ${this.hintsRemaining} ${hintWord} remaining.`
+      );
+    }
+
+    buildHintText(spool, stepsAway, variantSeed) {
+      const currentDir = DIRECTIONS[spool.current];
+      const templates = {
+        1: [
+          `Focus on ${spool.title}: its thread sits just shy of its clasp while facing ${currentDir}.`,
+          `A single clockwise turn on ${spool.title} from ${currentDir} will settle its lock.`,
+        ],
+        2: [
+          `${spool.title} points directly away from its seal. Rotate it clockwise from ${currentDir} to close the gap.`,
+          `Look to ${spool.title}: facing ${currentDir}, it rests opposite its mark and needs more tension.`,
+        ],
+        3: [
+          `${spool.title} has swept past its clasp toward ${currentDir}. Continue turning it clockwise around the dial.`,
+          `Attend to ${spool.title}: from ${currentDir}, keep winding clockwise to bring its thread back toward the seal.`,
+        ],
+      };
+
+      const options = templates[stepsAway] || templates[2];
+      return options[variantSeed % options.length];
+    }
+
+    showHintMessage(text, showExhausted) {
+      if (!this.hintPanelEl) return;
+      this.hintPanelEl.hidden = false;
+
+      if (this.hintTextEl) {
+        this.hintTextEl.textContent = text;
+        this.hintTextEl.hidden = !text;
+      }
+      if (this.hintExhaustedEl) {
+        this.hintExhaustedEl.hidden = !showExhausted;
+      }
+    }
+
+    clearHintPanel() {
+      if (!this.hintPanelEl) return;
+      this.hintPanelEl.hidden = true;
+      if (this.hintTextEl) {
+        this.hintTextEl.textContent = "";
+        this.hintTextEl.hidden = false;
+      }
+      if (this.hintExhaustedEl) {
+        this.hintExhaustedEl.hidden = true;
+      }
+    }
+
     handleSolved() {
+      this.activeHintSpoolIndex = null;
+      this.clearHintPanel();
       if (this.boardEl) {
         this.boardEl.classList.add("puzzle-board--solved");
       }
@@ -449,9 +578,16 @@
     handleReset() {
       if (this.solved) return;
       this.turns = 0;
+      this.activeHintSpoolIndex = null;
 
       if (this.audio) {
         this.audio.playReset();
+      }
+
+      if (this.hintsRemaining <= 0) {
+        this.showHintMessage("", true);
+      } else {
+        this.clearHintPanel();
       }
 
       this.spools.forEach((spool, index) => {
