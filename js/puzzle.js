@@ -11,6 +11,7 @@
   const DIRECTIONS = ["North", "East", "South", "West"];
   const STEP_DEG = 90;
   const MAX_HINTS = 3;
+  const STATS_STORAGE_KEY = "unspool-dust-archives:stats";
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   // Target clasp coordinates on the 140x140 spool viewBox (0=N, 1=E, 2=S, 3=W)
@@ -42,6 +43,51 @@
     return Math.floor(Math.random() * max);
   }
 
+  function loadStats() {
+    const fallback = { bestTurns: null, completedCount: 0 };
+    try {
+      const raw = window.localStorage.getItem(STATS_STORAGE_KEY);
+      if (!raw) return fallback;
+
+      const parsed = JSON.parse(raw);
+      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+        return fallback;
+      }
+
+      const bestTurns =
+        typeof parsed.bestTurns === "number" &&
+        Number.isInteger(parsed.bestTurns) &&
+        parsed.bestTurns >= 1
+          ? parsed.bestTurns
+          : null;
+
+      const completedCount =
+        typeof parsed.completedCount === "number" &&
+        Number.isInteger(parsed.completedCount) &&
+        parsed.completedCount >= 0
+          ? parsed.completedCount
+          : 0;
+
+      return { bestTurns, completedCount };
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveStats(stats) {
+    try {
+      window.localStorage.setItem(
+        STATS_STORAGE_KEY,
+        JSON.stringify({
+          bestTurns: stats.bestTurns,
+          completedCount: stats.completedCount,
+        })
+      );
+    } catch (_) {
+      // Ignore storage errors (private mode / quota / blocked storage).
+    }
+  }
+
   class SpoolLockPuzzle {
     constructor(options) {
       this.boardEl = options.boardEl;
@@ -49,6 +95,9 @@
       this.alignedEl = options.alignedEl;
       this.turnsEl = options.turnsEl;
       this.hintsEl = options.hintsEl || null;
+      this.statBestEl = options.statBestEl || null;
+      this.statCompletedEl = options.statCompletedEl || null;
+      this.statsContainerEl = options.statsContainerEl || null;
       this.statusEl = options.statusEl;
       this.hintBtn = options.hintBtn || null;
       this.hintBtnLabelEl = options.hintBtnLabelEl || null;
@@ -68,6 +117,7 @@
       this.hintCycle = 0;
       this.activeHintSpoolIndex = null;
       this.solved = false;
+      this.stats = loadStats();
 
       this.handleReset = this.handleReset.bind(this);
       this.handlePlayAgain = this.handlePlayAgain.bind(this);
@@ -108,6 +158,10 @@
       this.renderBoard();
       this.renderBridge();
       this.clearHintPanel();
+      if (this.statsContainerEl) {
+        this.statsContainerEl.classList.remove("puzzle-stats--highlight");
+      }
+      this.updateStatsUI();
       this.updateUI();
 
       if (this.victoryEl) {
@@ -549,9 +603,36 @@
       }
     }
 
+    updateStatsUI() {
+      if (this.statBestEl) {
+        if (this.stats.bestTurns === null) {
+          this.statBestEl.textContent = "—";
+        } else {
+          const turnWord = this.stats.bestTurns === 1 ? "turn" : "turns";
+          this.statBestEl.textContent = `${this.stats.bestTurns} ${turnWord}`;
+        }
+      }
+      if (this.statCompletedEl) {
+        this.statCompletedEl.textContent = String(this.stats.completedCount);
+      }
+    }
+
     handleSolved() {
       this.activeHintSpoolIndex = null;
       this.clearHintPanel();
+
+      const isNewBest = this.stats.bestTurns === null || this.turns < this.stats.bestTurns;
+      if (isNewBest) {
+        this.stats.bestTurns = this.turns;
+      }
+      this.stats.completedCount += 1;
+      saveStats(this.stats);
+      this.updateStatsUI();
+
+      if (this.statsContainerEl) {
+        this.statsContainerEl.classList.toggle("puzzle-stats--highlight", isNewBest);
+      }
+
       if (this.boardEl) {
         this.boardEl.classList.add("puzzle-board--solved");
       }
@@ -560,7 +641,8 @@
       }
       if (this.victoryMetaEl) {
         const turnWord = this.turns === 1 ? "turn" : "turns";
-        this.victoryMetaEl.textContent = `All three archive threads locked in ${this.turns} ${turnWord}.`;
+        const bestNote = isNewBest ? " New personal best!" : "";
+        this.victoryMetaEl.textContent = `All three archive threads locked in ${this.turns} ${turnWord}.${bestNote}`;
       }
       if (this.victoryEl) {
         this.victoryEl.hidden = false;
@@ -568,7 +650,9 @@
         this.victoryEl.classList.add("puzzle-victory--visible");
       }
 
-      this.announce(`Archive seal unbound in ${this.turns} turns.`);
+      this.announce(
+        `Archive seal unbound in ${this.turns} turns.${isNewBest ? " New personal best." : ""}`
+      );
 
       if (this.playAgainBtn) {
         this.playAgainBtn.focus();
