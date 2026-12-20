@@ -70,26 +70,66 @@
     </footer>
   </main>
 
-  <!-- Placeholder Stage (ready for upcoming commits) -->
-  <section id="stage-placeholder" class="screen" aria-label="Archive Chamber" hidden>
-    <div class="placeholder-card">
-      <p class="archive-code">
-        <span class="rule-tick"></span>
-        <span>ARCHIVE G1156</span>
-        <span class="rule-tick"></span>
+  <!-- Playable Archive Chamber (Commit 2: Spool Alignment Lock) -->
+  <section id="game-stage" class="screen screen--stage" aria-label="Archive Chamber" hidden>
+    <div class="puzzle-panel">
+      <header class="puzzle-header">
+        <p class="archive-code puzzle-code">
+          <span class="rule-tick"></span>
+          <span>CHAMBER I // SEAL LOCK</span>
+          <span class="rule-tick"></span>
+        </p>
+        <h2 class="puzzle-title">Align the Brass Spools</h2>
+        <p class="puzzle-instructions">
+          Click each spool to turn it clockwise until its thread meets the glowing target clasp.
+          Align all three spools to unseal the archive.
+        </p>
+      </header>
+
+      <div class="puzzle-hud" aria-label="Chamber progress">
+        <div class="hud-stat">
+          <span class="hud-label">Aligned</span>
+          <span id="puzzle-aligned" class="hud-value">0 / 3</span>
+        </div>
+        <span class="hud-divider" aria-hidden="true"></span>
+        <div class="hud-stat">
+          <span class="hud-label">Turns</span>
+          <span id="puzzle-turns" class="hud-value">0</span>
+        </div>
+      </div>
+
+      <div class="puzzle-mechanism">
+        <div id="puzzle-board" class="puzzle-board" role="group" aria-label="Brass spool controls"></div>
+        <div id="puzzle-bridge" class="thread-bridge" aria-hidden="true"></div>
+      </div>
+
+      <p id="puzzle-status" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+
+      <div id="puzzle-victory" class="puzzle-victory" role="status" aria-live="polite" hidden>
+        <p class="victory-kicker">Seal Unbound</p>
+        <p id="puzzle-victory-meta" class="victory-meta">All three archive threads locked.</p>
+        <button id="play-again-btn" class="btn-primary-sm" type="button">
+          Play Again
+        </button>
+      </div>
+
+      <div class="puzzle-actions">
+        <button id="reset-btn" class="btn-secondary" type="button">
+          Reset Spools
+        </button>
+        <button id="back-btn" class="btn-secondary" type="button">
+          Return to Menu
+        </button>
+      </div>
+
+      <p class="puzzle-hint">
+        Tab to select · Enter / Space to turn · Esc for menu
       </p>
-      <h2 class="placeholder-title">Vault Unsealed</h2>
-      <p class="placeholder-text">
-        The archive corridor awaits its first mechanism. Puzzle mechanics will be
-        constructed in upcoming commits.
-      </p>
-      <button id="back-btn" class="btn-secondary" type="button">
-        Return to Menu
-      </button>
     </div>
   </section>
 
   <script src="js/atmosphere.js"></script>
+  <script src="js/puzzle.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

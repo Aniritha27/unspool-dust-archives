@@ -1,6 +1,6 @@
 /**
  * G1156: Unspool Dust Archives
- * Main application entry point (Commit 1: project structure & main menu).
+ * Main application entry point (Commit 2: menu transitions & spool puzzle chamber).
  */
 (function () {
   "use strict";
@@ -34,29 +34,49 @@
     }
 
     const menuScreen = document.getElementById("main-menu");
-    const placeholderScreen = document.getElementById("stage-placeholder");
+    const gameStage = document.getElementById("game-stage");
     const startBtn = document.getElementById("start-btn");
     const backBtn = document.getElementById("back-btn");
 
+    let puzzle = null;
+    if (window.SpoolLockPuzzle) {
+      puzzle = new window.SpoolLockPuzzle({
+        boardEl: document.getElementById("puzzle-board"),
+        bridgeEl: document.getElementById("puzzle-bridge"),
+        alignedEl: document.getElementById("puzzle-aligned"),
+        turnsEl: document.getElementById("puzzle-turns"),
+        statusEl: document.getElementById("puzzle-status"),
+        victoryEl: document.getElementById("puzzle-victory"),
+        victoryMetaEl: document.getElementById("puzzle-victory-meta"),
+        resetBtn: document.getElementById("reset-btn"),
+        playAgainBtn: document.getElementById("play-again-btn"),
+      });
+      puzzle.init();
+    }
+
     if (startBtn) {
       startBtn.addEventListener("click", () => {
-        switchScreen(menuScreen, placeholderScreen, () => {
-          if (backBtn) backBtn.focus();
+        switchScreen(menuScreen, gameStage, () => {
+          if (puzzle) {
+            puzzle.focusFirstSpool();
+          } else if (backBtn) {
+            backBtn.focus();
+          }
         });
       });
     }
 
     if (backBtn) {
       backBtn.addEventListener("click", () => {
-        switchScreen(placeholderScreen, menuScreen, () => {
+        switchScreen(gameStage, menuScreen, () => {
           if (startBtn) startBtn.focus();
         });
       });
     }
 
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && placeholderScreen && !placeholderScreen.hidden) {
-        switchScreen(placeholderScreen, menuScreen, () => {
+      if (event.key === "Escape" && gameStage && !gameStage.hidden) {
+        switchScreen(gameStage, menuScreen, () => {
           if (startBtn) startBtn.focus();
         });
       }
