@@ -250,6 +250,161 @@
     });
   }
 
+  function createBadgeIcon(type) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+
+    const add = (tag, attrs) => {
+      const el = document.createElementNS(SVG_NS, tag);
+      Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+      svg.appendChild(el);
+    };
+
+    if (type === "spool") {
+      add("circle", { cx: 12, cy: 12, r: 8 });
+      add("circle", { cx: 12, cy: 12, r: 3 });
+      add("line", { x1: 12, y1: 4, x2: 12, y2: 9 });
+    } else if (type === "rings") {
+      add("circle", { cx: 9.5, cy: 12, r: 5.5 });
+      add("circle", { cx: 14.5, cy: 12, r: 5.5 });
+    } else if (type === "star") {
+      add("polygon", { points: "12,2.5 14.8,9.2 21.5,12 14.8,14.8 12,21.5 9.2,14.8 2.5,12 9.2,9.2" });
+      add("circle", { cx: 12, cy: 12, r: 2 });
+    } else if (type === "target") {
+      add("circle", { cx: 12, cy: 12, r: 8 });
+      add("polygon", { points: "12,7 17,12 12,17 7,12" });
+      add("circle", { cx: 12, cy: 12, r: 1.5 });
+    } else if (type === "folio") {
+      add("path", { d: "M4 5.5A2.5 2.5 0 0 1 6.5 3H12v18H6.5A2.5 2.5 0 0 1 4 18.5z" });
+      add("path", { d: "M20 5.5A2.5 2.5 0 0 0 17.5 3H12v18h5.5a2.5 2.5 0 0 0 2.5-2.5z" });
+    } else if (type === "compass") {
+      add("circle", { cx: 12, cy: 12, r: 9 });
+      add("polygon", { points: "12,6 14.8,12 12,18 9.2,12" });
+      add("line", { x1: 12, y1: 3, x2: 12, y2: 5 });
+      add("line", { x1: 12, y1: 19, x2: 12, y2: 21 });
+    } else {
+      add("circle", { cx: 12, cy: 12, r: 7 });
+    }
+
+    return svg;
+  }
+
+  function renderAchievements(achievements, refs) {
+    if (!achievements || !refs.gridEl) return;
+
+    const all = achievements.getAll();
+    const unlockedCount = achievements.getUnlockedCount();
+    const totalCount = achievements.getTotalCount();
+
+    if (refs.statCountEl) {
+      refs.statCountEl.textContent = `${unlockedCount} / ${totalCount}`;
+    }
+    if (refs.menuCountEl) {
+      refs.menuCountEl.textContent = `(${unlockedCount} / ${totalCount})`;
+    }
+    if (refs.levelsLabelEl) {
+      refs.levelsLabelEl.textContent = `Achievements (${unlockedCount} / ${totalCount})`;
+    }
+
+    refs.gridEl.innerHTML = "";
+
+    all.forEach((item) => {
+      const unlocked = achievements.isUnlocked(item.id);
+
+      const card = document.createElement("article");
+      card.setAttribute("role", "listitem");
+      card.className = unlocked ? "badge-card" : "badge-card badge-card--locked";
+      card.dataset.achievementId = item.id;
+
+      const medallion = document.createElement("span");
+      medallion.className = "badge-medallion";
+      medallion.appendChild(createBadgeIcon(item.icon));
+
+      const content = document.createElement("div");
+      content.className = "badge-content";
+
+      const header = document.createElement("div");
+      header.className = "badge-header";
+
+      const titleEl = document.createElement("h3");
+      titleEl.className = "badge-title";
+      titleEl.textContent = item.title;
+
+      const statusEl = document.createElement("span");
+      statusEl.className = "badge-status";
+      statusEl.textContent = unlocked ? "Unlocked" : "Locked";
+
+      header.appendChild(titleEl);
+      header.appendChild(statusEl);
+
+      const descEl = document.createElement("p");
+      descEl.className = "badge-desc";
+      descEl.textContent = item.description;
+
+      content.appendChild(header);
+      content.appendChild(descEl);
+
+      card.appendChild(medallion);
+      card.appendChild(content);
+      refs.gridEl.appendChild(card);
+    });
+  }
+
+  function showAchievementToast(regionEl, achievement) {
+    if (!regionEl || !achievement) return;
+
+    const toast = document.createElement("div");
+    toast.className = "achievement-toast";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("title", "Click to dismiss");
+
+    const iconWrap = document.createElement("span");
+    iconWrap.className = "achievement-toast__icon";
+    iconWrap.appendChild(createBadgeIcon(achievement.icon));
+
+    const body = document.createElement("div");
+    body.className = "achievement-toast__body";
+
+    const kicker = document.createElement("span");
+    kicker.className = "achievement-toast__kicker";
+    kicker.textContent = "Achievement Earned";
+
+    const title = document.createElement("span");
+    title.className = "achievement-toast__title";
+    title.textContent = achievement.title;
+
+    const desc = document.createElement("span");
+    desc.className = "achievement-toast__desc";
+    desc.textContent = achievement.description;
+
+    body.appendChild(kicker);
+    body.appendChild(title);
+    body.appendChild(desc);
+
+    toast.appendChild(iconWrap);
+    toast.appendChild(body);
+    regionEl.appendChild(toast);
+
+    void toast.offsetWidth;
+    toast.classList.add("achievement-toast--visible");
+
+    let dismissed = false;
+    const dismiss = () => {
+      if (dismissed) return;
+      dismissed = true;
+      toast.classList.remove("achievement-toast--visible");
+      window.setTimeout(() => {
+        if (toast.parentNode) {
+          toast.parentNode.removeChild(toast);
+        }
+      }, 340);
+    };
+
+    toast.addEventListener("click", dismiss);
+    window.setTimeout(dismiss, 4800);
+  }
+
   function init() {
     const dustCanvas = document.getElementById("dust-canvas");
     if (dustCanvas && window.ArchiveAtmosphere) {
@@ -260,16 +415,21 @@
     const menuScreen = document.getElementById("main-menu");
     const levelSelectScreen = document.getElementById("level-select");
     const archiveScreen = document.getElementById("lore-archive");
+    const achievementsScreen = document.getElementById("achievements-screen");
     const gameStage = document.getElementById("game-stage");
 
     const startBtn = document.getElementById("start-btn");
     const menuArchiveBtn = document.getElementById("menu-archive-btn");
+    const menuAchievementsBtn = document.getElementById("menu-achievements-btn");
     const levelsArchiveBtn = document.getElementById("levels-archive-btn");
+    const levelsAchievementsBtn = document.getElementById("levels-achievements-btn");
     const archiveBackBtn = document.getElementById("archive-back-btn");
+    const achievementsBackBtn = document.getElementById("achievements-back-btn");
     const levelsBackBtn = document.getElementById("levels-back-btn");
     const stageLevelsBtn = document.getElementById("stage-levels-btn");
     const backBtn = document.getElementById("back-btn");
     const victoryLoreNoteEl = document.getElementById("victory-lore-note");
+    const toastRegionEl = document.getElementById("achievement-toast-region");
 
     const levelRefs = {
       gridEl: document.getElementById("levels-grid"),
@@ -286,6 +446,13 @@
       levelsLabelEl: document.getElementById("levels-archive-label"),
     };
 
+    const achievementRefs = {
+      gridEl: document.getElementById("achievements-grid"),
+      statCountEl: document.getElementById("achievements-stat-count"),
+      menuCountEl: document.getElementById("menu-achievements-count"),
+      levelsLabelEl: document.getElementById("levels-achievements-label"),
+    };
+
     let audio = null;
     if (window.ArchiveAudio) {
       audio = new window.ArchiveAudio(document.getElementById("audio-toggle-btn"));
@@ -299,9 +466,17 @@
       window.archiveLore = lore;
     }
 
+    let achievements = null;
+    if (window.AchievementSystem) {
+      achievements = new window.AchievementSystem();
+      window.archiveAchievements = achievements;
+    }
+
     let puzzle = null;
     let previousScreenBeforeArchive = menuScreen;
     let returnFocusAfterArchive = menuArchiveBtn || startBtn;
+    let previousScreenBeforeAchievements = menuScreen;
+    let returnFocusAfterAchievements = menuAchievementsBtn || startBtn;
     let hasSyncedInitialLore = false;
 
     function hideVictoryLoreNote() {
@@ -330,6 +505,31 @@
       switchScreen(archiveScreen, target, () => {
         if (returnFocusAfterArchive) {
           returnFocusAfterArchive.focus();
+        } else if (startBtn) {
+          startBtn.focus();
+        }
+      });
+    }
+
+    function openAchievements(fromScreen, returnFocusEl) {
+      previousScreenBeforeAchievements = fromScreen || menuScreen;
+      returnFocusAfterAchievements = returnFocusEl || null;
+      if (achievements) {
+        renderAchievements(achievements, achievementRefs);
+      }
+      switchScreen(previousScreenBeforeAchievements, achievementsScreen, () => {
+        if (achievementsBackBtn) achievementsBackBtn.focus();
+      });
+    }
+
+    function closeAchievements() {
+      const target = previousScreenBeforeAchievements || menuScreen;
+      if (target === levelSelectScreen && puzzle) {
+        renderLevelSelect(puzzle, levelRefs, openLevel);
+      }
+      switchScreen(achievementsScreen, target, () => {
+        if (returnFocusAfterAchievements) {
+          returnFocusAfterAchievements.focus();
         } else if (startBtn) {
           startBtn.focus();
         }
@@ -389,13 +589,28 @@
         onProgressChange: (_stats, progress) => {
           renderLevelSelect(puzzle, levelRefs, openLevel);
           if (lore) {
-            const newlyUnlocked = lore.syncWithCompleted(progress.completedIds);
+            const newlyUnlockedLore = lore.syncWithCompleted(progress.completedIds);
             renderLoreArchive(lore, loreRefs);
 
-            if (hasSyncedInitialLore && newlyUnlocked.length > 0 && victoryLoreNoteEl) {
-              const first = newlyUnlocked[0];
+            if (hasSyncedInitialLore && newlyUnlockedLore.length > 0 && victoryLoreNoteEl) {
+              const first = newlyUnlockedLore[0];
               victoryLoreNoteEl.textContent = `Lore unlocked: “${first.title}” — view it in the Archive.`;
               victoryLoreNoteEl.hidden = false;
+            }
+          }
+          if (achievements) {
+            const newlyEarned = achievements.evaluate({
+              completedIds: progress.completedIds,
+              loreUnlockedCount: lore ? lore.getUnlockedCount() : 0,
+              loreTotalCount: lore ? lore.getTotalCount() : 3,
+              isSolvedNow: Boolean(puzzle && puzzle.solved),
+              turns: puzzle ? puzzle.turns : null,
+              spools: puzzle ? puzzle.spools : null,
+            });
+            renderAchievements(achievements, achievementRefs);
+
+            if (hasSyncedInitialLore && newlyEarned.length > 0) {
+              newlyEarned.forEach((badge) => showAchievementToast(toastRegionEl, badge));
             }
           }
           hasSyncedInitialLore = true;
@@ -407,6 +622,9 @@
 
     if (lore) {
       renderLoreArchive(lore, loreRefs);
+    }
+    if (achievements) {
+      renderAchievements(achievements, achievementRefs);
     }
 
     // Clear lore unlock notice when replaying or advancing levels
@@ -431,14 +649,30 @@
       });
     }
 
+    if (menuAchievementsBtn) {
+      menuAchievementsBtn.addEventListener("click", () => {
+        openAchievements(menuScreen, menuAchievementsBtn);
+      });
+    }
+
     if (levelsArchiveBtn) {
       levelsArchiveBtn.addEventListener("click", () => {
         openArchive(levelSelectScreen, levelsArchiveBtn);
       });
     }
 
+    if (levelsAchievementsBtn) {
+      levelsAchievementsBtn.addEventListener("click", () => {
+        openAchievements(levelSelectScreen, levelsAchievementsBtn);
+      });
+    }
+
     if (archiveBackBtn) {
       archiveBackBtn.addEventListener("click", closeArchive);
+    }
+
+    if (achievementsBackBtn) {
+      achievementsBackBtn.addEventListener("click", closeAchievements);
     }
 
     if (levelsBackBtn) {
@@ -469,7 +703,9 @@
     document.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
 
-      if (archiveScreen && !archiveScreen.hidden) {
+      if (achievementsScreen && !achievementsScreen.hidden) {
+        closeAchievements();
+      } else if (archiveScreen && !archiveScreen.hidden) {
         closeArchive();
       } else if (gameStage && !gameStage.hidden) {
         hideVictoryLoreNote();

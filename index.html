@@ -81,9 +81,14 @@
           <span class="btn-start__sheen" aria-hidden="true"></span>
           <span class="btn-start__label">Start Game</span>
         </button>
-        <button id="menu-archive-btn" class="btn-secondary btn-menu-archive" type="button">
-          Archive <span id="menu-archive-count" class="archive-btn-count">(0 / 3)</span>
-        </button>
+        <div class="menu-secondary-actions">
+          <button id="menu-archive-btn" class="btn-secondary btn-menu-archive" type="button">
+            Archive <span id="menu-archive-count" class="archive-btn-count">(0 / 3)</span>
+          </button>
+          <button id="menu-achievements-btn" class="btn-secondary btn-menu-archive" type="button">
+            Achievements <span id="menu-achievements-count" class="archive-btn-count">(0 / 6)</span>
+          </button>
+        </div>
       </nav>
     </div>
 
@@ -133,8 +138,44 @@
           <span class="btn-hint__glyph" aria-hidden="true">&#10022;</span>
           <span id="levels-archive-label">Archive (0 / 3)</span>
         </button>
+        <button id="levels-achievements-btn" class="btn-hint" type="button">
+          <span class="btn-hint__glyph" aria-hidden="true">&#9670;</span>
+          <span id="levels-achievements-label">Achievements (0 / 6)</span>
+        </button>
         <button id="levels-back-btn" class="btn-secondary" type="button">
           Return to Menu
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Achievements & Badges Screen -->
+  <section id="achievements-screen" class="screen screen--achievements" aria-label="Achievements and Badges" hidden>
+    <div class="achievements-panel">
+      <header class="archive-header">
+        <p class="archive-code puzzle-code">
+          <span class="rule-tick"></span>
+          <span>ARCHIVE G1156 // HONORS</span>
+          <span class="rule-tick"></span>
+        </p>
+        <h2 class="puzzle-title">Achievements</h2>
+        <p class="archive-intro">
+          Brass seals struck in recognition of precision, curiosity, and mastery across all three chambers.
+        </p>
+      </header>
+
+      <div class="puzzle-stats archive-stats" aria-label="Achievement progress">
+        <span class="stat-item">
+          <span class="stat-label">Earned</span>
+          <span id="achievements-stat-count" class="stat-value">0 / 6</span>
+        </span>
+      </div>
+
+      <div id="achievements-grid" class="achievements-grid" role="list" aria-label="Achievement badges"></div>
+
+      <div class="archive-actions">
+        <button id="achievements-back-btn" class="btn-secondary" type="button">
+          Back
         </button>
       </div>
     </div>
@@ -272,9 +313,13 @@
     </div>
   </section>
 
+  <!-- Achievement Unlock Toast Notifications -->
+  <div id="achievement-toast-region" class="toast-region" aria-live="polite" aria-atomic="false"></div>
+
   <script src="js/atmosphere.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/lore.js"></script>
+  <script src="js/achievements.js"></script>
   <script src="js/puzzle.js"></script>
   <script src="js/main.js"></script>
 </body>
