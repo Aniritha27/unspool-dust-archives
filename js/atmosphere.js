@@ -27,6 +27,8 @@
 
       this.pointerTarget = { x: 0, y: 0 };
       this.pointer = { x: 0, y: 0 };
+      this.animationsEnabled = !reducedMotion;
+      this.pointerBound = false;
 
       this.handleResize = this.handleResize.bind(this);
       this.handlePointerMove = this.handlePointerMove.bind(this);
@@ -40,15 +42,41 @@
       this.seedParticles();
 
       window.addEventListener("resize", this.handleResize);
-      if (!reducedMotion) {
-        window.addEventListener("pointermove", this.handlePointerMove, { passive: true });
-      }
+      this.applyAnimationState();
+    }
 
-      if (reducedMotion) {
-        this.render(0);
+    setAnimationsEnabled(enabled) {
+      this.animationsEnabled = Boolean(enabled);
+      if (!this.canvas || !this.ctx) return;
+      this.applyAnimationState();
+    }
+
+    applyAnimationState() {
+      if (this.animationsEnabled) {
+        if (!this.pointerBound) {
+          window.addEventListener("pointermove", this.handlePointerMove, { passive: true });
+          this.pointerBound = true;
+        }
+        if (this.rafId === null) {
+          this.lastTime = performance.now();
+          this.rafId = requestAnimationFrame(this.animate);
+        }
       } else {
-        this.lastTime = performance.now();
-        this.rafId = requestAnimationFrame(this.animate);
+        if (this.rafId !== null) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
+        if (this.pointerBound) {
+          window.removeEventListener("pointermove", this.handlePointerMove);
+          this.pointerBound = false;
+        }
+        this.pointer.x = 0;
+        this.pointer.y = 0;
+        this.pointerTarget.x = 0;
+        this.pointerTarget.y = 0;
+        document.documentElement.style.setProperty("--parallax-x", "0px");
+        document.documentElement.style.setProperty("--parallax-y", "0px");
+        this.render(0);
       }
     }
 

@@ -485,13 +485,16 @@
   }
 
   function init() {
+    let atmosphere = null;
     const dustCanvas = document.getElementById("dust-canvas");
     if (dustCanvas && window.ArchiveAtmosphere) {
-      const atmosphere = new window.ArchiveAtmosphere(dustCanvas);
+      atmosphere = new window.ArchiveAtmosphere(dustCanvas);
       atmosphere.init();
+      window.archiveAtmosphere = atmosphere;
     }
 
     const menuScreen = document.getElementById("main-menu");
+    const settingsScreen = document.getElementById("settings-screen");
     const dailyScreen = document.getElementById("daily-screen");
     const levelSelectScreen = document.getElementById("level-select");
     const archiveScreen = document.getElementById("lore-archive");
@@ -501,6 +504,8 @@
     const startBtn = document.getElementById("start-btn");
     const menuDailyBtn = document.getElementById("menu-daily-btn");
     const menuTutorialBtn = document.getElementById("menu-tutorial-btn");
+    const menuSettingsBtn = document.getElementById("menu-settings-btn");
+    const settingsBackBtn = document.getElementById("settings-back-btn");
     const levelsTutorialBtn = document.getElementById("levels-tutorial-btn");
     const dailyPlayBtn = document.getElementById("daily-play-btn");
     const dailyBackBtn = document.getElementById("daily-back-btn");
@@ -584,6 +589,7 @@
 
     let puzzle = null;
     let tutorial = null;
+    let settings = null;
     let previousScreenBeforeTutorial = menuScreen;
     let returnFocusAfterTutorial = menuTutorialBtn || startBtn;
     let previousScreenBeforeArchive = menuScreen;
@@ -767,9 +773,36 @@
         menuLabelEl: document.getElementById("menu-tutorial-label"),
         levelsBtnLabelEl: document.getElementById("levels-tutorial-label"),
         onExit: () => exitTutorialToPrevious(),
+        onStatusChange: () => {
+          if (settings) settings.syncUI();
+        },
       });
       tutorial.init();
       window.archiveTutorial = tutorial;
+    }
+
+    if (window.ArchiveSettings) {
+      settings = new window.ArchiveSettings({
+        audio,
+        atmosphere,
+        tutorial,
+        soundToggleBtn: document.getElementById("setting-sound-toggle"),
+        soundStatusEl: document.getElementById("setting-sound-status"),
+        animToggleBtn: document.getElementById("setting-anim-toggle"),
+        animStatusEl: document.getElementById("setting-anim-status"),
+        resetTutorialBtn: document.getElementById("setting-reset-tutorial-btn"),
+        tutorialStatusEl: document.getElementById("setting-tutorial-status"),
+        resetPrefsBtn: document.getElementById("setting-reset-prefs-btn"),
+        feedbackEl: document.getElementById("settings-feedback"),
+      });
+      settings.init();
+      window.archiveSettings = settings;
+
+      // Keep the Settings sound switch in sync with the top-right mute button
+      const topAudioBtn = document.getElementById("audio-toggle-btn");
+      if (topAudioBtn) {
+        topAudioBtn.addEventListener("click", () => settings.syncUI());
+      }
     }
 
     if (window.SpoolLockPuzzle) {
@@ -899,6 +932,28 @@
       menuDailyBtn.addEventListener("click", openDailyScreen);
     }
 
+    if (menuSettingsBtn) {
+      menuSettingsBtn.addEventListener("click", () => {
+        if (settings) {
+          settings.clearFeedback();
+          settings.syncUI();
+        }
+        switchScreen(menuScreen, settingsScreen, () => {
+          const soundToggle = document.getElementById("setting-sound-toggle");
+          if (soundToggle) soundToggle.focus();
+        });
+      });
+    }
+
+    if (settingsBackBtn) {
+      settingsBackBtn.addEventListener("click", () => {
+        if (settings) settings.clearFeedback();
+        switchScreen(settingsScreen, menuScreen, () => {
+          if (menuSettingsBtn) menuSettingsBtn.focus();
+        });
+      });
+    }
+
     if (menuTutorialBtn) {
       menuTutorialBtn.addEventListener("click", () => {
         startTutorial(menuScreen, menuTutorialBtn);
@@ -986,7 +1041,12 @@
     document.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
 
-      if (achievementsScreen && !achievementsScreen.hidden) {
+      if (settingsScreen && !settingsScreen.hidden) {
+        if (settings) settings.clearFeedback();
+        switchScreen(settingsScreen, menuScreen, () => {
+          if (menuSettingsBtn) menuSettingsBtn.focus();
+        });
+      } else if (achievementsScreen && !achievementsScreen.hidden) {
         closeAchievements();
       } else if (archiveScreen && !archiveScreen.hidden) {
         closeArchive();

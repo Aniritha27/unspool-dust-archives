@@ -259,6 +259,15 @@
       }
     }
 
+    resetCompletion() {
+      this.completed = false;
+      saveTutorialCompleted(false);
+      this.updateEntryButtons();
+      if (this.onStatusChange) {
+        this.onStatusChange(false);
+      }
+    }
+
     updateEntryButtons() {
       if (this.menuLabelEl) {
         this.menuLabelEl.textContent = this.completed ? "Replay Tutorial" : "Tutorial";

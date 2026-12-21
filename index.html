@@ -95,6 +95,9 @@
           <button id="menu-tutorial-btn" class="btn-secondary btn-menu-archive" type="button" aria-label="Start the interactive tutorial">
             <span id="menu-tutorial-label">Tutorial</span>
           </button>
+          <button id="menu-settings-btn" class="btn-secondary btn-menu-archive" type="button">
+            Settings
+          </button>
         </div>
       </nav>
     </div>
@@ -105,6 +108,98 @@
       <span class="footer-meta">SEALED REPOSITORY</span>
     </footer>
   </main>
+
+  <!-- Settings & Preferences Screen -->
+  <section id="settings-screen" class="screen screen--settings" aria-label="Game Settings and Preferences" hidden>
+    <div class="settings-panel">
+      <header class="archive-header">
+        <p class="archive-code puzzle-code">
+          <span class="rule-tick"></span>
+          <span>ARCHIVE G1156 // PREFERENCES</span>
+          <span class="rule-tick"></span>
+        </p>
+        <h2 class="puzzle-title">Settings</h2>
+        <p class="archive-intro">
+          Adjust sound, ambient motion, and tutorial preferences. Your saved statistics, unlocks, lore, and streaks remain protected.
+        </p>
+      </header>
+
+      <div class="settings-list" role="group" aria-label="Game preferences">
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Sound Effects</span>
+            <span class="setting-desc">Toggle mechanical spool clicks, alignment chimes, and unlock tones.</span>
+          </div>
+          <div class="setting-control">
+            <span id="setting-sound-status" class="setting-status">On</span>
+            <button
+              id="setting-sound-toggle"
+              class="pref-switch pref-switch--on"
+              type="button"
+              role="switch"
+              aria-checked="true"
+              aria-label="Sound effects enabled. Activate to mute."
+            >
+              <span class="pref-switch__thumb" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Animations</span>
+            <span class="setting-desc">Enable floating dust motes, drifting threads, parallax, and UI transitions.</span>
+          </div>
+          <div class="setting-control">
+            <span id="setting-anim-status" class="setting-status">On</span>
+            <button
+              id="setting-anim-toggle"
+              class="pref-switch pref-switch--on"
+              type="button"
+              role="switch"
+              aria-checked="true"
+              aria-label="Animations enabled. Activate to turn off."
+            >
+              <span class="pref-switch__thumb" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Tutorial Status</span>
+            <span class="setting-desc">Reset tutorial completion so the menu prompts the guided walkthrough again.</span>
+          </div>
+          <div class="setting-control setting-control--stack">
+            <span id="setting-tutorial-status" class="setting-status">Not completed</span>
+            <button id="setting-reset-tutorial-btn" class="btn-secondary setting-action-btn" type="button" disabled>
+              Reset Tutorial
+            </button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Default Preferences</span>
+            <span class="setting-desc">Restore Sound (On) and Animations (On). Does not erase records or unlocks.</span>
+          </div>
+          <div class="setting-control">
+            <button id="setting-reset-prefs-btn" class="btn-secondary setting-action-btn" type="button">
+              Reset Preferences
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p id="settings-feedback" class="settings-feedback" role="status" aria-live="polite" hidden></p>
+
+      <div class="archive-actions">
+        <button id="settings-back-btn" class="btn-secondary" type="button">
+          Back
+        </button>
+      </div>
+    </div>
+  </section>
 
   <!-- Daily Challenge Screen -->
   <section id="daily-screen" class="screen screen--daily" aria-label="Daily Challenge" hidden>
@@ -424,6 +519,7 @@
   <script src="js/lore.js"></script>
   <script src="js/achievements.js"></script>
   <script src="js/tutorial.js"></script>
+  <script src="js/settings.js"></script>
   <script src="js/puzzle.js"></script>
   <script src="js/main.js"></script>
 </body>
