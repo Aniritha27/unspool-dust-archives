@@ -283,6 +283,16 @@
       add("polygon", { points: "12,6 14.8,12 12,18 9.2,12" });
       add("line", { x1: 12, y1: 3, x2: 12, y2: 5 });
       add("line", { x1: 12, y1: 19, x2: 12, y2: 21 });
+    } else if (type === "sun") {
+      add("circle", { cx: 12, cy: 12, r: 4.5 });
+      add("line", { x1: 12, y1: 2.5, x2: 12, y2: 5 });
+      add("line", { x1: 12, y1: 19, x2: 12, y2: 21.5 });
+      add("line", { x1: 2.5, y1: 12, x2: 5, y2: 12 });
+      add("line", { x1: 19, y1: 12, x2: 21.5, y2: 12 });
+      add("line", { x1: 5.3, y1: 5.3, x2: 7, y2: 7 });
+      add("line", { x1: 17, y1: 17, x2: 18.7, y2: 18.7 });
+      add("line", { x1: 18.7, y1: 5.3, x2: 17, y2: 7 });
+      add("line", { x1: 7, y1: 17, x2: 5.3, y2: 18.7 });
     } else {
       add("circle", { cx: 12, cy: 12, r: 7 });
     }
@@ -405,6 +415,75 @@
     window.setTimeout(dismiss, 4800);
   }
 
+  function renderDailyScreen(daily, refs) {
+    if (!daily) return null;
+
+    const challenge = daily.getTodayChallenge();
+    const stats = daily.getStats(challenge.dateKey);
+
+    if (refs.codeEl) {
+      refs.codeEl.textContent = `DAILY SEAL // #${challenge.challengeNumber}`;
+    }
+    if (refs.titleEl) {
+      refs.titleEl.textContent = challenge.title;
+    }
+    if (refs.instructionsEl) {
+      refs.instructionsEl.textContent = `${challenge.instructions} Every player shares this exact mechanism today.`;
+    }
+    if (refs.dateEl) {
+      refs.dateEl.textContent = challenge.displayDate;
+    }
+    if (refs.numberEl) {
+      refs.numberEl.textContent = `#${challenge.challengeNumber}`;
+    }
+    if (refs.difficultyEl) {
+      refs.difficultyEl.textContent = challenge.difficultyShort;
+    }
+    if (refs.statTotalEl) {
+      refs.statTotalEl.textContent = String(stats.totalCompleted);
+    }
+    if (refs.statStreakEl) {
+      const unit = stats.currentStreak === 1 ? "day" : "days";
+      refs.statStreakEl.textContent = `${stats.currentStreak} ${unit}`;
+    }
+    if (refs.statLongestEl) {
+      const unit = stats.longestStreak === 1 ? "day" : "days";
+      refs.statLongestEl.textContent = `${stats.longestStreak} ${unit}`;
+    }
+
+    if (refs.statusCardEl) {
+      refs.statusCardEl.classList.toggle("daily-status-card--done", stats.completedToday);
+    }
+    if (refs.statusBadgeEl) {
+      refs.statusBadgeEl.textContent = stats.completedToday ? "Seal Claimed Today" : "Awaiting Seal";
+    }
+    if (refs.statusTextEl) {
+      if (stats.completedToday) {
+        const turnsText = stats.todayBestTurns
+          ? ` in ${stats.todayBestTurns} ${stats.todayBestTurns === 1 ? "turn" : "turns"}`
+          : "";
+        refs.statusTextEl.textContent =
+          `You unsealed today's chamber${turnsText}. You may replay for practice — no duplicate reward will be awarded.`;
+      } else {
+        refs.statusTextEl.textContent =
+          "Complete today's chamber to claim the Chronicle Keeper seal and extend your streak.";
+      }
+    }
+    if (refs.playBtnEl) {
+      refs.playBtnEl.textContent = stats.completedToday ? "Replay Challenge" : "Enter Challenge";
+    }
+    if (refs.menuLabelEl) {
+      refs.menuLabelEl.textContent = stats.completedToday
+        ? `Daily #${challenge.challengeNumber} · Done`
+        : `Daily Challenge #${challenge.challengeNumber}`;
+    }
+    if (refs.menuBtnEl) {
+      refs.menuBtnEl.classList.toggle("btn-menu-daily--done", stats.completedToday);
+    }
+
+    return challenge;
+  }
+
   function init() {
     const dustCanvas = document.getElementById("dust-canvas");
     if (dustCanvas && window.ArchiveAtmosphere) {
@@ -413,12 +492,16 @@
     }
 
     const menuScreen = document.getElementById("main-menu");
+    const dailyScreen = document.getElementById("daily-screen");
     const levelSelectScreen = document.getElementById("level-select");
     const archiveScreen = document.getElementById("lore-archive");
     const achievementsScreen = document.getElementById("achievements-screen");
     const gameStage = document.getElementById("game-stage");
 
     const startBtn = document.getElementById("start-btn");
+    const menuDailyBtn = document.getElementById("menu-daily-btn");
+    const dailyPlayBtn = document.getElementById("daily-play-btn");
+    const dailyBackBtn = document.getElementById("daily-back-btn");
     const menuArchiveBtn = document.getElementById("menu-archive-btn");
     const menuAchievementsBtn = document.getElementById("menu-achievements-btn");
     const levelsArchiveBtn = document.getElementById("levels-archive-btn");
@@ -430,6 +513,25 @@
     const backBtn = document.getElementById("back-btn");
     const victoryLoreNoteEl = document.getElementById("victory-lore-note");
     const toastRegionEl = document.getElementById("achievement-toast-region");
+    const puzzleHintBarEl = document.getElementById("puzzle-hint-bar");
+
+    const dailyRefs = {
+      menuBtnEl: menuDailyBtn,
+      menuLabelEl: document.getElementById("menu-daily-label"),
+      codeEl: document.getElementById("daily-code"),
+      titleEl: document.getElementById("daily-title"),
+      instructionsEl: document.getElementById("daily-instructions"),
+      dateEl: document.getElementById("daily-date"),
+      numberEl: document.getElementById("daily-number"),
+      difficultyEl: document.getElementById("daily-difficulty"),
+      statusCardEl: document.getElementById("daily-status-card"),
+      statusBadgeEl: document.getElementById("daily-status-badge"),
+      statusTextEl: document.getElementById("daily-status-text"),
+      statTotalEl: document.getElementById("daily-stat-total"),
+      statStreakEl: document.getElementById("daily-stat-streak"),
+      statLongestEl: document.getElementById("daily-stat-longest"),
+      playBtnEl: dailyPlayBtn,
+    };
 
     const levelRefs = {
       gridEl: document.getElementById("levels-grid"),
@@ -458,6 +560,12 @@
       audio = new window.ArchiveAudio(document.getElementById("audio-toggle-btn"));
       audio.init();
       window.archiveAudio = audio;
+    }
+
+    let daily = null;
+    if (window.DailyChallengeManager) {
+      daily = new window.DailyChallengeManager();
+      window.archiveDaily = daily;
     }
 
     let lore = null;
@@ -536,6 +644,36 @@
       });
     }
 
+    function setStageHintBar(mode) {
+      if (!puzzleHintBarEl) return;
+      puzzleHintBarEl.textContent =
+        mode === "daily"
+          ? "Tab to select · Enter / Space to turn · Esc for daily"
+          : "Tab to select · Enter / Space to turn · Esc for levels";
+    }
+
+    function openDailyScreen() {
+      if (!daily) return;
+      renderDailyScreen(daily, dailyRefs);
+      switchScreen(menuScreen, dailyScreen, () => {
+        if (dailyPlayBtn) dailyPlayBtn.focus();
+      });
+    }
+
+    function startDailyChallenge() {
+      if (!daily || !puzzle) return;
+      if (audio && !audio.isMuted()) {
+        audio.ensureContext();
+      }
+      hideVictoryLoreNote();
+      const challenge = daily.getTodayChallenge();
+      if (!puzzle.loadCustomChallenge(challenge)) return;
+      setStageHintBar("daily");
+      switchScreen(dailyScreen, gameStage, () => {
+        puzzle.focusFirstSpool();
+      });
+    }
+
     function openLevel(levelId) {
       if (!puzzle) return;
       if (audio && !audio.isMuted()) {
@@ -543,6 +681,7 @@
       }
       hideVictoryLoreNote();
       if (!puzzle.loadLevel(levelId, false)) return;
+      setStageHintBar("campaign");
       switchScreen(levelSelectScreen, gameStage, () => {
         puzzle.focusFirstSpool();
       });
@@ -599,6 +738,7 @@
             }
           }
           if (achievements) {
+            const dailyStats = daily ? daily.getStats() : { totalCompleted: 0 };
             const newlyEarned = achievements.evaluate({
               completedIds: progress.completedIds,
               loreUnlockedCount: lore ? lore.getUnlockedCount() : 0,
@@ -606,6 +746,7 @@
               isSolvedNow: Boolean(puzzle && puzzle.solved),
               turns: puzzle ? puzzle.turns : null,
               spools: puzzle ? puzzle.spools : null,
+              dailyTotalCompleted: dailyStats.totalCompleted,
             });
             renderAchievements(achievements, achievementRefs);
 
@@ -615,11 +756,36 @@
           }
           hasSyncedInitialLore = true;
         },
+        onDailySolved: ({ challenge, turns, spools }) => {
+          if (!daily) return null;
+          const result = daily.recordCompletion(challenge.dateKey, turns);
+          renderDailyScreen(daily, dailyRefs);
+
+          if (achievements) {
+            const progress = puzzle ? puzzle.getProgress() : { completedIds: [] };
+            const newlyEarned = achievements.evaluate({
+              completedIds: progress.completedIds,
+              loreUnlockedCount: lore ? lore.getUnlockedCount() : 0,
+              loreTotalCount: lore ? lore.getTotalCount() : 3,
+              isSolvedNow: true,
+              turns,
+              spools,
+              dailyTotalCompleted: result.stats.totalCompleted,
+            });
+            renderAchievements(achievements, achievementRefs);
+            newlyEarned.forEach((badge) => showAchievementToast(toastRegionEl, badge));
+          }
+
+          return result;
+        },
       });
       puzzle.init();
       window.archivePuzzle = puzzle;
     }
 
+    if (daily) {
+      renderDailyScreen(daily, dailyRefs);
+    }
     if (lore) {
       renderLoreArchive(lore, loreRefs);
     }
@@ -640,6 +806,23 @@
         }
         renderLevelSelect(puzzle, levelRefs, openLevel);
         switchScreen(menuScreen, levelSelectScreen, focusFirstUnlockedLevel);
+      });
+    }
+
+    if (menuDailyBtn) {
+      menuDailyBtn.addEventListener("click", openDailyScreen);
+    }
+
+    if (dailyPlayBtn) {
+      dailyPlayBtn.addEventListener("click", startDailyChallenge);
+    }
+
+    if (dailyBackBtn) {
+      dailyBackBtn.addEventListener("click", () => {
+        if (daily) renderDailyScreen(daily, dailyRefs);
+        switchScreen(dailyScreen, menuScreen, () => {
+          if (menuDailyBtn) menuDailyBtn.focus();
+        });
       });
     }
 
@@ -709,8 +892,20 @@
         closeArchive();
       } else if (gameStage && !gameStage.hidden) {
         hideVictoryLoreNote();
-        renderLevelSelect(puzzle, levelRefs, openLevel);
-        switchScreen(gameStage, levelSelectScreen, focusFirstUnlockedLevel);
+        if (puzzle && puzzle.getActiveMode() === "daily" && daily) {
+          renderDailyScreen(daily, dailyRefs);
+          switchScreen(gameStage, dailyScreen, () => {
+            if (dailyPlayBtn) dailyPlayBtn.focus();
+          });
+        } else {
+          renderLevelSelect(puzzle, levelRefs, openLevel);
+          switchScreen(gameStage, levelSelectScreen, focusFirstUnlockedLevel);
+        }
+      } else if (dailyScreen && !dailyScreen.hidden) {
+        if (daily) renderDailyScreen(daily, dailyRefs);
+        switchScreen(dailyScreen, menuScreen, () => {
+          if (menuDailyBtn) menuDailyBtn.focus();
+        });
       } else if (levelSelectScreen && !levelSelectScreen.hidden) {
         switchScreen(levelSelectScreen, menuScreen, () => {
           if (startBtn) startBtn.focus();

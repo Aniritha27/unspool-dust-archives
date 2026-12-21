@@ -243,8 +243,11 @@
       this.playAgainBtn = options.playAgainBtn;
       this.audio = options.audio || null;
       this.onProgressChange = typeof options.onProgressChange === "function" ? options.onProgressChange : null;
+      this.onDailySolved = typeof options.onDailySolved === "function" ? options.onDailySolved : null;
 
       this.currentLevelIndex = 0;
+      this.activeMode = "campaign";
+      this.activeDaily = null;
       this.maxHints = MAX_HINTS;
       this.spools = [];
       this.spoolElements = [];
@@ -320,6 +323,8 @@
       if (idx === -1) return false;
       if (!this.isLevelUnlocked(levelId)) return false;
 
+      this.activeMode = "campaign";
+      this.activeDaily = null;
       this.currentLevelIndex = idx;
       const level = LEVELS[idx];
       this.maxHints = level.maxHints || MAX_HINTS;
@@ -328,6 +333,24 @@
       const spoolConfig = shuffled ? this.buildShuffledConfig(level) : level.spools;
       this.loadConfig(spoolConfig, level);
       return true;
+    }
+
+    loadCustomChallenge(challenge) {
+      if (!challenge || !Array.isArray(challenge.spools) || challenge.spools.length === 0) {
+        return false;
+      }
+
+      this.activeMode = "daily";
+      this.activeDaily = challenge;
+      this.maxHints = challenge.maxHints || MAX_HINTS;
+
+      this.updateLevelHeader(challenge);
+      this.loadConfig(challenge.spools, challenge);
+      return true;
+    }
+
+    getActiveMode() {
+      return this.activeMode;
     }
 
     updateLevelHeader(level) {
@@ -918,6 +941,80 @@
       this.clearAllLinkPreviews();
       this.clearHintPanel();
 
+      if (this.activeMode === "daily" && this.activeDaily) {
+        const challenge = this.activeDaily;
+        const dailyResult = this.onDailySolved
+          ? this.onDailySolved({
+              challenge,
+              turns: this.turns,
+              spools: this.spools,
+            })
+          : null;
+
+        if (this.boardEl) {
+          this.boardEl.classList.add("puzzle-board--solved");
+        }
+        if (this.resetBtn) {
+          this.resetBtn.disabled = true;
+        }
+
+        const turnWord = this.turns === 1 ? "turn" : "turns";
+        const isOptimal =
+          typeof challenge.minTurns === "number" && this.turns === challenge.minTurns;
+
+        if (this.victoryKickerEl) {
+          this.victoryKickerEl.textContent = dailyResult && dailyResult.alreadyCompleted
+            ? `Daily #${challenge.challengeNumber} Replayed`
+            : `Daily #${challenge.challengeNumber} Unsealed`;
+        }
+
+        if (this.victoryMetaEl) {
+          const optimalNote = isOptimal ? " Flawless minimum alignment!" : "";
+          this.victoryMetaEl.textContent = `“${challenge.title}” aligned in ${this.turns} ${turnWord}.${optimalNote}`;
+        }
+
+        if (this.victoryUnlockNoteEl) {
+          if (dailyResult && dailyResult.alreadyCompleted) {
+            this.victoryUnlockNoteEl.textContent =
+              "Today's daily seal was already claimed — no duplicate reward awarded.";
+          } else if (dailyResult && dailyResult.stats) {
+            const streak = dailyResult.stats.currentStreak;
+            const dayWord = streak === 1 ? "day" : "days";
+            this.victoryUnlockNoteEl.textContent =
+              `Daily seal claimed! Current streak: ${streak} ${dayWord}.`;
+          } else {
+            this.victoryUnlockNoteEl.textContent = "Daily seal claimed!";
+          }
+          this.victoryUnlockNoteEl.hidden = false;
+        }
+
+        if (this.nextLevelBtn) {
+          this.nextLevelBtn.hidden = true;
+        }
+        if (this.playAgainBtn) {
+          this.playAgainBtn.textContent = "Replay Daily";
+          this.playAgainBtn.classList.remove("btn-primary-sm--secondary");
+        }
+        if (this.victoryEl) {
+          this.victoryEl.hidden = false;
+          void this.victoryEl.offsetWidth;
+          this.victoryEl.classList.add("puzzle-victory--visible");
+        }
+
+        this.announce(
+          `Daily challenge number ${challenge.challengeNumber} completed in ${this.turns} ${turnWord}.`
+        );
+
+        if (this.playAgainBtn) {
+          this.playAgainBtn.focus();
+        }
+        return;
+      }
+
+      if (this.playAgainBtn) {
+        this.playAgainBtn.textContent = "Play Again";
+      }
+
       const level = this.getCurrentLevel();
       const isNewGlobalBest = this.stats.bestTurns === null || this.turns < this.stats.bestTurns;
       if (isNewGlobalBest) {
@@ -1047,6 +1144,11 @@
     }
 
     handlePlayAgain() {
+      if (this.activeMode === "daily" && this.activeDaily) {
+        this.loadCustomChallenge(this.activeDaily);
+        this.focusFirstSpool();
+        return;
+      }
       const level = this.getCurrentLevel();
       this.loadConfig(this.buildShuffledConfig(level), level);
       this.focusFirstSpool();

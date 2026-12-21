@@ -81,12 +81,16 @@
           <span class="btn-start__sheen" aria-hidden="true"></span>
           <span class="btn-start__label">Start Game</span>
         </button>
+        <button id="menu-daily-btn" class="btn-hint btn-menu-daily" type="button">
+          <span class="btn-hint__glyph" aria-hidden="true">&#9728;</span>
+          <span id="menu-daily-label">Daily Challenge</span>
+        </button>
         <div class="menu-secondary-actions">
           <button id="menu-archive-btn" class="btn-secondary btn-menu-archive" type="button">
             Archive <span id="menu-archive-count" class="archive-btn-count">(0 / 3)</span>
           </button>
           <button id="menu-achievements-btn" class="btn-secondary btn-menu-archive" type="button">
-            Achievements <span id="menu-achievements-count" class="archive-btn-count">(0 / 6)</span>
+            Achievements <span id="menu-achievements-count" class="archive-btn-count">(0 / 7)</span>
           </button>
         </div>
       </nav>
@@ -98,6 +102,71 @@
       <span class="footer-meta">SEALED REPOSITORY</span>
     </footer>
   </main>
+
+  <!-- Daily Challenge Screen -->
+  <section id="daily-screen" class="screen screen--daily" aria-label="Daily Challenge" hidden>
+    <div class="daily-panel">
+      <header class="archive-header">
+        <p class="archive-code puzzle-code">
+          <span class="rule-tick"></span>
+          <span id="daily-code">DAILY SEAL // CHALLENGE</span>
+          <span class="rule-tick"></span>
+        </p>
+        <h2 id="daily-title" class="puzzle-title">Daily Challenge</h2>
+        <p id="daily-instructions" class="archive-intro">
+          Every archivist receives this same linked-spool mechanism today. Complete it once per calendar day to grow your streak and claim the daily seal.
+        </p>
+      </header>
+
+      <div class="daily-meta-grid" aria-label="Today's challenge details">
+        <div class="daily-meta-card">
+          <span class="daily-meta-label">Date</span>
+          <span id="daily-date" class="daily-meta-value">&mdash;</span>
+        </div>
+        <div class="daily-meta-card">
+          <span class="daily-meta-label">Challenge</span>
+          <span id="daily-number" class="daily-meta-value">#&mdash;</span>
+        </div>
+        <div class="daily-meta-card">
+          <span class="daily-meta-label">Difficulty</span>
+          <span id="daily-difficulty" class="daily-meta-value">&mdash;</span>
+        </div>
+      </div>
+
+      <div id="daily-status-card" class="daily-status-card" role="status" aria-live="polite">
+        <span id="daily-status-badge" class="daily-status-badge">Awaiting Seal</span>
+        <p id="daily-status-text" class="daily-status-text">
+          Complete today's chamber to earn the daily seal and advance your streak.
+        </p>
+      </div>
+
+      <div class="puzzle-stats daily-records" aria-label="Daily challenge records">
+        <span class="stat-item">
+          <span class="stat-label">Completed</span>
+          <span id="daily-stat-total" class="stat-value">0</span>
+        </span>
+        <span class="stat-dot" aria-hidden="true"></span>
+        <span class="stat-item">
+          <span class="stat-label">Current Streak</span>
+          <span id="daily-stat-streak" class="stat-value">0 days</span>
+        </span>
+        <span class="stat-dot" aria-hidden="true"></span>
+        <span class="stat-item">
+          <span class="stat-label">Longest Streak</span>
+          <span id="daily-stat-longest" class="stat-value">0 days</span>
+        </span>
+      </div>
+
+      <div class="daily-actions">
+        <button id="daily-play-btn" class="btn-primary-sm" type="button">
+          Enter Challenge
+        </button>
+        <button id="daily-back-btn" class="btn-secondary" type="button">
+          Back
+        </button>
+      </div>
+    </div>
+  </section>
 
   <!-- Level Selection Screen -->
   <section id="level-select" class="screen screen--levels" aria-label="Level Selection" hidden>
@@ -140,7 +209,7 @@
         </button>
         <button id="levels-achievements-btn" class="btn-hint" type="button">
           <span class="btn-hint__glyph" aria-hidden="true">&#9670;</span>
-          <span id="levels-achievements-label">Achievements (0 / 6)</span>
+          <span id="levels-achievements-label">Achievements (0 / 7)</span>
         </button>
         <button id="levels-back-btn" class="btn-secondary" type="button">
           Return to Menu
@@ -167,7 +236,7 @@
       <div class="puzzle-stats archive-stats" aria-label="Achievement progress">
         <span class="stat-item">
           <span class="stat-label">Earned</span>
-          <span id="achievements-stat-count" class="stat-value">0 / 6</span>
+          <span id="achievements-stat-count" class="stat-value">0 / 7</span>
         </span>
       </div>
 
@@ -307,7 +376,7 @@
         </button>
       </div>
 
-      <p class="puzzle-hint">
+      <p id="puzzle-hint-bar" class="puzzle-hint">
         Tab to select · Enter / Space to turn · Esc for levels
       </p>
     </div>
@@ -318,6 +387,7 @@
 
   <script src="js/atmosphere.js"></script>
   <script src="js/audio.js"></script>
+  <script src="js/daily.js"></script>
   <script src="js/lore.js"></script>
   <script src="js/achievements.js"></script>
   <script src="js/puzzle.js"></script>

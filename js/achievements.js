@@ -55,6 +55,13 @@
       requirement: "3 / 3 chambers",
       icon: "compass",
     },
+    {
+      id: "daily-keeper",
+      title: "Chronicle Keeper",
+      description: "Complete a Daily Challenge.",
+      requirement: "1+ daily seal",
+      icon: "sun",
+    },
   ];
 
   const VALID_IDS = ACHIEVEMENTS.map((item) => item.id);
@@ -184,6 +191,7 @@
       const isSolvedNow = Boolean(state.isSolvedNow);
       const turns = typeof state.turns === "number" ? state.turns : null;
       const spools = Array.isArray(state.spools) ? state.spools : null;
+      const dailyTotalCompleted = typeof state.dailyTotalCompleted === "number" ? state.dailyTotalCompleted : 0;
 
       const earnedIds = [];
 
@@ -207,6 +215,9 @@
       }
       if (REQUIRED_LEVEL_IDS.every((id) => completedIds.includes(id))) {
         earnedIds.push("persistent-explorer");
+      }
+      if (dailyTotalCompleted >= 1) {
+        earnedIds.push("daily-keeper");
       }
 
       const newlyUnlocked = [];

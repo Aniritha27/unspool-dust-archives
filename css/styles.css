@@ -383,6 +383,18 @@ body {
   animation: fade-rise 1s cubic-bezier(0.22, 1, 0.36, 1) 0.85s forwards;
 }
 
+.btn-menu-daily {
+  min-width: 248px;
+  padding: 0.72rem 1.8rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+}
+
+.btn-menu-daily--done {
+  border-color: rgba(230, 201, 138, 0.72);
+  color: #fff3d2;
+}
+
 .btn-menu-archive {
   min-width: 176px;
   padding: 0.62rem 1.25rem;
@@ -630,6 +642,133 @@ body {
   color: var(--ink-secondary);
   border-color: rgba(197, 155, 87, 0.34);
   background: transparent;
+}
+
+/* ==========================================================================
+   Daily Challenge Screen
+   ========================================================================== */
+
+.screen--daily {
+  padding: 1.5rem;
+  overflow-y: auto;
+  justify-content: center;
+  justify-content: safe center;
+}
+
+.daily-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: min(760px, 100%);
+  padding: 2.05rem 2rem 1.75rem;
+  background: linear-gradient(180deg, rgba(22, 17, 12, 0.88) 0%, rgba(11, 8, 6, 0.92) 100%);
+  border: 1px solid rgba(197, 155, 87, 0.34);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    0 28px 72px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(230, 201, 138, 0.14);
+}
+
+.daily-panel::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid rgba(197, 155, 87, 0.1);
+  pointer-events: none;
+}
+
+.daily-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  width: 100%;
+  margin: 1.4rem 0 1.05rem;
+}
+
+.daily-meta-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.85rem 0.75rem;
+  background: rgba(9, 7, 5, 0.62);
+  border: 1px solid rgba(197, 155, 87, 0.24);
+}
+
+.daily-meta-label {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.daily-meta-value {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  letter-spacing: 0.08em;
+  color: var(--brass-bright);
+}
+
+.daily-status-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.38rem;
+  width: 100%;
+  padding: 0.95rem 1.25rem;
+  background: rgba(24, 18, 12, 0.66);
+  border: 1px solid rgba(197, 155, 87, 0.28);
+}
+
+.daily-status-card--done {
+  background: linear-gradient(180deg, rgba(52, 38, 20, 0.66) 0%, rgba(22, 16, 10, 0.78) 100%);
+  border-color: rgba(230, 201, 138, 0.58);
+  box-shadow: 0 0 24px rgba(212, 169, 92, 0.14);
+}
+
+.daily-status-badge {
+  padding: 0.2rem 0.68rem;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--brass-bright);
+  border: 1px solid rgba(230, 201, 138, 0.42);
+  background: rgba(230, 201, 138, 0.1);
+}
+
+.daily-status-card--done .daily-status-badge {
+  background: rgba(230, 201, 138, 0.18);
+  border-color: var(--brass-bright);
+}
+
+.daily-status-text {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.daily-status-card--done .daily-status-text {
+  color: var(--ink-primary);
+}
+
+.daily-records {
+  flex-wrap: wrap;
+  margin: 1rem 0 1.45rem;
+  padding: 0.52rem 1.25rem;
+  background: rgba(8, 6, 4, 0.54);
+  border: 1px solid rgba(197, 155, 87, 0.2);
+}
+
+.daily-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.85rem;
 }
 
 /* ==========================================================================
@@ -2016,6 +2155,44 @@ body {
 
   .levels-panel {
     padding: 1.55rem 1.15rem 1.35rem;
+  }
+
+  .daily-panel {
+    padding: 1.55rem 1.1rem 1.35rem;
+  }
+
+  .daily-meta-grid {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+    margin: 1.15rem 0 0.85rem;
+  }
+
+  .daily-meta-card {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 0.65rem 0.9rem;
+  }
+
+  .daily-records {
+    gap: 0.55rem 0.85rem;
+    padding: 0.5rem 0.85rem;
+  }
+
+  .daily-records .stat-dot {
+    display: none;
+  }
+
+  .daily-actions {
+    width: 100%;
+  }
+
+  .daily-actions .btn-primary-sm,
+  .daily-actions .btn-secondary {
+    flex: 1 1 auto;
+  }
+
+  .btn-menu-daily {
+    min-width: 215px;
   }
 
   .levels-grid {
