@@ -31,26 +31,40 @@
     <div class="layer-vignette"></div>
   </div>
 
-  <!-- Persistent Audio Mute/Unmute Control -->
-  <button
-    id="audio-toggle-btn"
-    class="audio-toggle"
-    type="button"
-    aria-pressed="false"
-    aria-label="Mute sound effects"
-  >
-    <svg class="audio-icon audio-icon--on" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M11 5L6 9H3v6h3l5 4V5z" />
-      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-    </svg>
-    <svg class="audio-icon audio-icon--off" viewBox="0 0 24 24" aria-hidden="true" style="display: none">
-      <path d="M11 5L6 9H3v6h3l5 4V5z" />
-      <line x1="23" y1="9" x2="17" y2="15" />
-      <line x1="17" y1="9" x2="23" y2="15" />
-    </svg>
-    <span class="audio-toggle__label">Sound</span>
-  </button>
+  <!-- Persistent Top-Right Utility Controls -->
+  <div class="utility-controls">
+    <button
+      id="controls-btn"
+      class="controls-toggle"
+      type="button"
+      aria-haspopup="dialog"
+      aria-controls="controls-modal"
+      aria-expanded="false"
+      aria-label="Open keyboard controls help"
+    >
+      <span class="controls-toggle__icon" aria-hidden="true">?</span>
+      <span class="controls-toggle__label">Controls</span>
+    </button>
+    <button
+      id="audio-toggle-btn"
+      class="audio-toggle"
+      type="button"
+      aria-pressed="false"
+      aria-label="Mute sound effects"
+    >
+      <svg class="audio-icon audio-icon--on" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 5L6 9H3v6h3l5 4V5z" />
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+      </svg>
+      <svg class="audio-icon audio-icon--off" viewBox="0 0 24 24" aria-hidden="true" style="display: none">
+        <path d="M11 5L6 9H3v6h3l5 4V5z" />
+        <line x1="23" y1="9" x2="17" y2="15" />
+        <line x1="17" y1="9" x2="23" y2="15" />
+      </svg>
+      <span class="audio-toggle__label">Sound</span>
+    </button>
+  </div>
 
   <!-- Main Menu Screen -->
   <main id="main-menu" class="screen screen--active" aria-label="Main Menu">
@@ -509,6 +523,97 @@
       </p>
     </div>
   </section>
+
+  <!-- Keyboard Shortcuts Help Panel -->
+  <div
+    id="controls-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="controls-modal-title"
+    aria-describedby="controls-modal-desc"
+    hidden
+  >
+    <div class="controls-dialog">
+      <header class="controls-dialog__header">
+        <div>
+          <p class="controls-dialog__kicker">Archive G1156 // Controls</p>
+          <h2 id="controls-modal-title" class="controls-dialog__title">Keyboard Shortcuts</h2>
+        </div>
+        <button
+          id="controls-close-btn"
+          class="controls-close-x"
+          type="button"
+          aria-label="Close keyboard controls panel"
+        >
+          &times;
+        </button>
+      </header>
+
+      <p id="controls-modal-desc" class="controls-dialog__desc">
+        All interactive elements support native keyboard navigation and activation.
+      </p>
+
+      <ul class="shortcuts-list">
+        <li class="shortcut-row">
+          <span class="shortcut-action">Move focus between controls</span>
+          <span class="shortcut-keys">
+            <kbd>Tab</kbd>
+            <span class="shortcut-sep">/</span>
+            <kbd>Shift</kbd><span class="shortcut-plus">+</span><kbd>Tab</kbd>
+          </span>
+        </li>
+        <li class="shortcut-row">
+          <span class="shortcut-action">Rotate focused spool 90&deg; clockwise</span>
+          <span class="shortcut-keys">
+            <kbd>Enter</kbd>
+            <span class="shortcut-sep">or</span>
+            <kbd>Space</kbd>
+          </span>
+        </li>
+        <li class="shortcut-row">
+          <span class="shortcut-action">Get Hint (when <em>Get Hint</em> is focused)</span>
+          <span class="shortcut-keys">
+            <kbd>Enter</kbd>
+            <span class="shortcut-sep">or</span>
+            <kbd>Space</kbd>
+          </span>
+        </li>
+        <li class="shortcut-row">
+          <span class="shortcut-action">Reset Spools (when <em>Reset Spools</em> is focused)</span>
+          <span class="shortcut-keys">
+            <kbd>Enter</kbd>
+            <span class="shortcut-sep">or</span>
+            <kbd>Space</kbd>
+          </span>
+        </li>
+        <li class="shortcut-row">
+          <span class="shortcut-action">Activate menu buttons &amp; settings switches</span>
+          <span class="shortcut-keys">
+            <kbd>Enter</kbd>
+            <span class="shortcut-sep">or</span>
+            <kbd>Space</kbd>
+          </span>
+        </li>
+        <li class="shortcut-row">
+          <span class="shortcut-action">Close help panel / return to previous screen</span>
+          <span class="shortcut-keys">
+            <kbd>Esc</kbd>
+          </span>
+        </li>
+      </ul>
+
+      <p class="controls-dialog__note">
+        Context for <kbd>Esc</kbd>: closes open panels first, exits Tutorial, returns Chamber &rarr; Levels, Daily Puzzle &rarr; Daily, and sub-screens &rarr; Main Menu. No single-letter hotkeys are bound.
+      </p>
+
+      <div class="controls-dialog__footer">
+        <button id="controls-done-btn" class="btn-secondary" type="button">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Achievement Unlock Toast Notifications -->
   <div id="achievement-toast-region" class="toast-region" aria-live="polite" aria-atomic="false"></div>

@@ -521,6 +521,10 @@
     const victoryLoreNoteEl = document.getElementById("victory-lore-note");
     const toastRegionEl = document.getElementById("achievement-toast-region");
     const puzzleHintBarEl = document.getElementById("puzzle-hint-bar");
+    const controlsBtn = document.getElementById("controls-btn");
+    const controlsModal = document.getElementById("controls-modal");
+    const controlsCloseBtn = document.getElementById("controls-close-btn");
+    const controlsDoneBtn = document.getElementById("controls-done-btn");
 
     const dailyRefs = {
       menuBtnEl: menuDailyBtn,
@@ -596,7 +600,41 @@
     let returnFocusAfterArchive = menuArchiveBtn || startBtn;
     let previousScreenBeforeAchievements = menuScreen;
     let returnFocusAfterAchievements = menuAchievementsBtn || startBtn;
+    let previousFocusBeforeControls = null;
     let hasSyncedInitialLore = false;
+
+    function isControlsOpen() {
+      return Boolean(controlsModal && !controlsModal.hidden);
+    }
+
+    function openControlsPanel() {
+      if (!controlsModal || isControlsOpen()) return;
+      previousFocusBeforeControls =
+        document.activeElement && typeof document.activeElement.focus === "function"
+          ? document.activeElement
+          : controlsBtn;
+      controlsModal.hidden = false;
+      if (controlsBtn) {
+        controlsBtn.setAttribute("aria-expanded", "true");
+      }
+      if (controlsCloseBtn) {
+        controlsCloseBtn.focus();
+      }
+    }
+
+    function closeControlsPanel() {
+      if (!controlsModal || !isControlsOpen()) return;
+      controlsModal.hidden = true;
+      if (controlsBtn) {
+        controlsBtn.setAttribute("aria-expanded", "false");
+      }
+      if (previousFocusBeforeControls && typeof previousFocusBeforeControls.focus === "function") {
+        previousFocusBeforeControls.focus();
+      } else if (controlsBtn) {
+        controlsBtn.focus();
+      }
+      previousFocusBeforeControls = null;
+    }
 
     function hideVictoryLoreNote() {
       if (victoryLoreNoteEl) {
@@ -1038,8 +1076,49 @@
       });
     }
 
+    if (controlsBtn) {
+      controlsBtn.addEventListener("click", openControlsPanel);
+    }
+    if (controlsCloseBtn) {
+      controlsCloseBtn.addEventListener("click", closeControlsPanel);
+    }
+    if (controlsDoneBtn) {
+      controlsDoneBtn.addEventListener("click", closeControlsPanel);
+    }
+    if (controlsModal) {
+      controlsModal.addEventListener("click", (event) => {
+        if (event.target === controlsModal) {
+          closeControlsPanel();
+        }
+      });
+    }
+
     document.addEventListener("keydown", (event) => {
+      // Keep Tab focus trapped inside the Controls dialog while open
+      if (event.key === "Tab" && isControlsOpen() && controlsModal) {
+        const focusables = controlsModal.querySelectorAll(
+          'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+        return;
+      }
+
       if (event.key !== "Escape") return;
+
+      if (isControlsOpen()) {
+        closeControlsPanel();
+        return;
+      }
 
       if (settingsScreen && !settingsScreen.hidden) {
         if (settings) settings.clearFeedback();

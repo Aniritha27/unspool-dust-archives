@@ -497,27 +497,36 @@ body {
 
 .btn-start:focus-visible,
 .btn-secondary:focus-visible,
-.audio-toggle:focus-visible {
+.audio-toggle:focus-visible,
+.controls-toggle:focus-visible,
+.controls-close-x:focus-visible {
   outline: 2px solid var(--brass-bright);
   outline-offset: 4px;
 }
 
 /* ==========================================================================
-   Persistent Audio Toggle Button
+   Persistent Top-Right Utility Controls (Controls / ? & Audio)
    ========================================================================== */
 
-.audio-toggle {
+.utility-controls {
   position: fixed;
   top: 1.25rem;
   right: 1.45rem;
   z-index: 10;
   display: inline-flex;
   align-items: center;
-  gap: 0.48rem;
+  gap: 0.55rem;
+}
+
+.controls-toggle,
+.audio-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   padding: 0.48rem 0.85rem;
   font-family: var(--font-mono);
   font-size: 0.64rem;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--ink-secondary);
   background: rgba(14, 11, 8, 0.72);
@@ -527,10 +536,23 @@ body {
   transition: color 0.22s ease, border-color 0.22s ease, background 0.22s ease;
 }
 
+.controls-toggle:hover:not(:disabled),
 .audio-toggle:hover:not(:disabled) {
   color: var(--brass-bright);
   border-color: var(--brass-bright);
   background: rgba(28, 21, 14, 0.84);
+}
+
+.controls-toggle__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  font-size: 0.6rem;
+  line-height: 1;
 }
 
 .audio-toggle--muted {
@@ -552,6 +574,178 @@ body {
   stroke-linecap: round;
   stroke-linejoin: round;
   flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Keyboard Shortcuts Help Panel Modal
+   ========================================================================== */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(5, 4, 3, 0.76);
+  backdrop-filter: blur(6px);
+  overflow-y: auto;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.controls-dialog {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: calc(100vh - 2.5rem);
+  overflow-y: auto;
+  padding: 1.6rem 1.75rem 1.45rem;
+  background: linear-gradient(180deg, rgba(25, 19, 13, 0.96) 0%, rgba(12, 9, 6, 0.98) 100%);
+  border: 1px solid rgba(230, 201, 138, 0.48);
+  box-shadow:
+    0 28px 72px rgba(0, 0, 0, 0.86),
+    0 0 32px rgba(212, 169, 92, 0.12),
+    inset 0 1px 0 rgba(255, 240, 206, 0.14);
+  scrollbar-color: rgba(197, 155, 87, 0.35) rgba(12, 9, 7, 0.5);
+  scrollbar-width: thin;
+}
+
+.controls-dialog::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(197, 155, 87, 0.11);
+  pointer-events: none;
+}
+
+.controls-dialog__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.65rem;
+}
+
+.controls-dialog__kicker {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--brass-mid);
+  margin-bottom: 0.3rem;
+}
+
+.controls-dialog__title {
+  font-family: var(--font-display);
+  font-size: 1.32rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-primary);
+}
+
+.controls-close-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  font-size: 1.35rem;
+  line-height: 1;
+  color: var(--ink-secondary);
+  background: transparent;
+  border: 1px solid rgba(197, 155, 87, 0.3);
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.controls-close-x:hover {
+  color: var(--brass-bright);
+  border-color: var(--brass-bright);
+  background: rgba(197, 155, 87, 0.1);
+}
+
+.controls-dialog__desc {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  line-height: 1.48;
+  color: var(--ink-secondary);
+  margin-bottom: 1.05rem;
+}
+
+.shortcuts-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-bottom: 1rem;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  padding: 0.62rem 0.85rem;
+  background: rgba(8, 6, 4, 0.58);
+  border: 1px solid rgba(197, 155, 87, 0.2);
+}
+
+.shortcut-action {
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  line-height: 1.35;
+  color: var(--ink-primary);
+}
+
+.shortcut-keys {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.28rem;
+  flex-shrink: 0;
+}
+
+.controls-dialog kbd {
+  display: inline-block;
+  padding: 0.18rem 0.46rem;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  color: var(--brass-bright);
+  background: rgba(38, 28, 17, 0.92);
+  border: 1px solid rgba(230, 201, 138, 0.42);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+}
+
+.shortcut-sep,
+.shortcut-plus {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  color: var(--ink-muted);
+}
+
+.controls-dialog__note {
+  padding: 0.68rem 0.85rem;
+  margin-bottom: 1.15rem;
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  font-style: italic;
+  line-height: 1.44;
+  color: var(--ink-secondary);
+  background: rgba(34, 25, 16, 0.45);
+  border-left: 2px solid rgba(197, 155, 87, 0.48);
+}
+
+.controls-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
 }
 
 /* ==========================================================================
@@ -2534,12 +2728,36 @@ body.no-animations .layer-archway {
     letter-spacing: 0.18em;
   }
 
-  .audio-toggle {
+  .utility-controls {
     top: 0.85rem;
     right: 0.85rem;
-    padding: 0.4rem 0.68rem;
-    font-size: 0.58rem;
-    letter-spacing: 0.16em;
+    gap: 0.4rem;
+  }
+
+  .controls-toggle,
+  .audio-toggle {
+    padding: 0.4rem 0.62rem;
+    font-size: 0.56rem;
+    letter-spacing: 0.14em;
+  }
+
+  .controls-dialog {
+    padding: 1.25rem 1.05rem 1.15rem;
+  }
+
+  .controls-dialog__title {
+    font-size: 1.1rem;
+  }
+
+  .shortcut-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+    padding: 0.58rem 0.75rem;
+  }
+
+  .shortcut-keys {
+    justify-content: flex-start;
   }
 
   .levels-panel {
