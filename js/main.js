@@ -300,7 +300,49 @@
     return svg;
   }
 
-  function renderAchievements(achievements, refs) {
+  function getAchievementProgressDetails(item, progressState) {
+    if (!item.progress || !progressState) return null;
+
+    const meta = item.progress;
+    const completedIds = progressState.completedIds instanceof Set
+      ? progressState.completedIds
+      : new Set();
+
+    if (meta.type === "level") {
+      const current = completedIds.has(meta.levelId) ? 1 : 0;
+      return { label: meta.label, current, total: 1, text: `${current} / 1 complete` };
+    }
+    if (meta.type === "lore") {
+      const total = Number.isInteger(progressState.loreTotalCount) ? progressState.loreTotalCount : 0;
+      if (total <= 0) return null;
+      const current = Math.min(total, Math.max(0, progressState.loreUnlockedCount || 0));
+      return { label: meta.label, current, total, text: `${current} / ${total} unlocked` };
+    }
+    if (meta.type === "campaign") {
+      const total = progressState.requiredLevelIds.length;
+      const current = progressState.requiredLevelIds.filter((id) => completedIds.has(id)).length;
+      return { label: meta.label, current, total, text: `${current} / ${total} complete` };
+    }
+    if (meta.type === "daily") {
+      const current = Math.max(0, progressState.dailyTotalCompleted || 0);
+      return {
+        label: meta.label,
+        current: Math.min(1, current),
+        total: 1,
+        text: current >= 1 ? `${current} completed · requirement met` : "0 / 1 completed",
+      };
+    }
+    if (meta.type === "perfect-alignment" && progressState.liveAttempt) {
+      const attempt = progressState.liveAttempt;
+      return {
+        label: "Live attempt",
+        text: `${attempt.turns} turns so far · minimum ${attempt.minTurns} turns to solve optimally`,
+      };
+    }
+    return null;
+  }
+
+  function renderAchievements(achievements, refs, progressState) {
     if (!achievements || !refs.gridEl) return;
 
     const all = achievements.getAll();
@@ -319,7 +361,10 @@
 
     refs.gridEl.innerHTML = "";
 
+    const renderedIds = new Set();
     all.forEach((item) => {
+      if (!item || renderedIds.has(item.id)) return;
+      renderedIds.add(item.id);
       const unlocked = achievements.isUnlocked(item.id);
 
       const card = document.createElement("article");
@@ -344,6 +389,7 @@
       const statusEl = document.createElement("span");
       statusEl.className = "badge-status";
       statusEl.textContent = unlocked ? "Unlocked" : "Locked";
+      statusEl.setAttribute("aria-label", `Status: ${unlocked ? "unlocked" : "locked"}`);
 
       header.appendChild(titleEl);
       header.appendChild(statusEl);
@@ -352,8 +398,35 @@
       descEl.className = "badge-desc";
       descEl.textContent = item.description;
 
+      const requirementEl = document.createElement("p");
+      requirementEl.className = "badge-requirement";
+      requirementEl.textContent = `Unlock condition: ${item.requirement}`;
+
       content.appendChild(header);
       content.appendChild(descEl);
+      content.appendChild(requirementEl);
+
+      const progressDetails = getAchievementProgressDetails(item, progressState);
+      if (progressDetails) {
+        const progressEl = document.createElement("div");
+        progressEl.className = "badge-progress";
+
+        const progressLabelEl = document.createElement("span");
+        progressLabelEl.className = "badge-progress__label";
+        progressLabelEl.textContent = `${progressDetails.label}: ${progressDetails.text}`;
+        progressEl.appendChild(progressLabelEl);
+
+        if (typeof progressDetails.current === "number" && typeof progressDetails.total === "number") {
+          const meterEl = document.createElement("progress");
+          meterEl.className = "badge-progress__meter";
+          meterEl.max = progressDetails.total;
+          meterEl.value = progressDetails.current;
+          meterEl.setAttribute("aria-label", `${progressDetails.label}: ${progressDetails.text}`);
+          progressEl.appendChild(meterEl);
+        }
+
+        content.appendChild(progressEl);
+      }
 
       card.appendChild(medallion);
       card.appendChild(content);
@@ -743,6 +816,33 @@
     let puzzle = null;
     let tutorial = null;
     let settings = null;
+
+    function renderCurrentAchievements() {
+      if (!achievements) return;
+
+      const puzzleProgress = puzzle ? puzzle.getProgress() : { completedIds: [] };
+      const dailyStats = daily ? daily.getStats() : { totalCompleted: 0 };
+      const loreUnlockedCount = lore ? lore.getUnlockedCount() : 0;
+      const loreTotalCount = lore ? lore.getTotalCount() : 0;
+      let liveAttempt = null;
+
+      if (puzzle && !puzzle.solved && ["campaign", "daily"].includes(puzzle.getActiveMode())) {
+        const minTurns = window.AchievementSystem.computeMinimumTurns(puzzle.spools);
+        if (minTurns !== null) {
+          liveAttempt = { turns: puzzle.turns, minTurns };
+        }
+      }
+
+      renderAchievements(achievements, achievementRefs, {
+        completedIds: new Set(puzzleProgress.completedIds),
+        requiredLevelIds: ["beginner", "intermediate", "expert"],
+        loreUnlockedCount,
+        loreTotalCount,
+        dailyTotalCompleted: dailyStats.totalCompleted,
+        liveAttempt,
+      });
+    }
+
     let previousScreenBeforeTutorial = menuScreen;
     let returnFocusAfterTutorial = menuTutorialBtn || startBtn;
     let previousScreenBeforeArchive = menuScreen;
@@ -950,9 +1050,7 @@
     function openAchievements(fromScreen, returnFocusEl) {
       previousScreenBeforeAchievements = fromScreen || menuScreen;
       returnFocusAfterAchievements = returnFocusEl || null;
-      if (achievements) {
-        renderAchievements(achievements, achievementRefs);
-      }
+      renderCurrentAchievements();
       switchScreen(previousScreenBeforeAchievements, achievementsScreen, () => {
         if (achievementsBackBtn) achievementsBackBtn.focus();
       });
@@ -1187,7 +1285,7 @@
               spools: puzzle ? puzzle.spools : null,
               dailyTotalCompleted: dailyStats.totalCompleted,
             });
-            renderAchievements(achievements, achievementRefs);
+            renderCurrentAchievements();
 
             if (hasSyncedInitialLore && newlyEarned.length > 0) {
               newlyEarned.forEach((badge) => showAchievementToast(toastRegionEl, badge));
@@ -1211,13 +1309,14 @@
               spools,
               dailyTotalCompleted: result.stats.totalCompleted,
             });
-            renderAchievements(achievements, achievementRefs);
+            renderCurrentAchievements();
             newlyEarned.forEach((badge) => showAchievementToast(toastRegionEl, badge));
           }
 
           return result;
         },
         onRotate: () => {
+          renderCurrentAchievements();
           if (tutorial && tutorial.isActive()) {
             tutorial.syncHighlights();
           }
@@ -1240,7 +1339,7 @@
       renderLoreArchive(lore, loreRefs);
     }
     if (achievements) {
-      renderAchievements(achievements, achievementRefs);
+      renderCurrentAchievements();
     }
 
     // Clear lore unlock notice when replaying or advancing levels

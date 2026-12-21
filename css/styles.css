@@ -2319,6 +2319,49 @@ body.no-animations .layer-archway {
   color: var(--ink-muted);
 }
 
+.badge-requirement {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  line-height: 1.5;
+  color: var(--brass-mid);
+}
+
+.badge-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.12rem;
+}
+
+.badge-progress__label {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.badge-progress__meter {
+  display: block;
+  width: min(100%, 15rem);
+  height: 0.42rem;
+  overflow: hidden;
+  appearance: none;
+  border: 1px solid rgba(197, 155, 87, 0.32);
+  background: rgba(8, 6, 4, 0.8);
+}
+
+.badge-progress__meter::-webkit-progress-bar {
+  background: rgba(8, 6, 4, 0.8);
+}
+
+.badge-progress__meter::-webkit-progress-value {
+  background: linear-gradient(90deg, var(--brass-mid), var(--brass-bright));
+}
+
+.badge-progress__meter::-moz-progress-bar {
+  background: linear-gradient(90deg, var(--brass-mid), var(--brass-bright));
+}
+
 /* ==========================================================================
    Achievement Unlock Toast Notifications
    ========================================================================== */

@@ -2,7 +2,7 @@
  * G1156: Unspool Dust Archives
  * Commit 8: Achievement and Badge System.
  *
- * Tracks six unique archival achievements, computes exact minimum possible
+ * Tracks seven unique archival achievements, computes exact minimum possible
  * turns for any upper-triangular spool board, prevents duplicate unlocks, and
  * persists unlocked IDs safely in localStorage.
  */
@@ -16,50 +16,57 @@
     {
       id: "first-thread",
       title: "First Thread",
-      description: "Complete Beginner.",
-      requirement: "Unseal Chamber I",
+      description: "Unseal the Beginner chamber and prove your first set of brass spools can be aligned.",
+      requirement: "Complete the Beginner (Chamber I) campaign level.",
+      progress: { type: "level", levelId: "beginner", label: "Beginner chamber" },
       icon: "spool",
     },
     {
       id: "second-sealing",
       title: "Second Sealing",
-      description: "Complete Intermediate.",
-      requirement: "Unseal Chamber II",
+      description: "Master the linked pair in the Intermediate chamber and open the second archive seal.",
+      requirement: "Complete the Intermediate (Chamber II) campaign level.",
+      progress: { type: "level", levelId: "intermediate", label: "Intermediate chamber" },
       icon: "rings",
     },
     {
       id: "master-weaver",
       title: "Master Weaver",
-      description: "Complete Expert.",
-      requirement: "Unseal Chamber III",
+      description: "Untangle the cascading links in the Expert chamber and claim the final campaign seal.",
+      requirement: "Complete the Expert (Chamber III) campaign level.",
+      progress: { type: "level", levelId: "expert", label: "Expert chamber" },
       icon: "star",
     },
     {
       id: "perfect-alignment",
       title: "Perfect Alignment",
-      description: "Complete a chamber using the minimum possible turns.",
-      requirement: "Zero wasted turns",
+      description: "Solve a campaign chamber or Daily Challenge using the minimum possible turns.",
+      requirement: "Solve any campaign chamber or Daily Challenge in exactly its minimum possible turns.",
+      progress: { type: "perfect-alignment", label: "Minimum-turn target" },
       icon: "target",
     },
     {
       id: "archivist",
       title: "Archivist",
       description: "Unlock all three lore entries.",
-      requirement: "3 / 3 lore folios",
+      requirement: "Unlock every lore folio in the archive.",
+      progress: { type: "lore", label: "Lore folios" },
       icon: "folio",
     },
     {
       id: "persistent-explorer",
       title: "Persistent Explorer",
       description: "Complete all three chambers.",
-      requirement: "3 / 3 chambers",
+      requirement: "Complete all three campaign chambers.",
+      progress: { type: "campaign", label: "Campaign chambers" },
       icon: "compass",
     },
     {
       id: "daily-keeper",
       title: "Chronicle Keeper",
       description: "Complete a Daily Challenge.",
-      requirement: "1+ daily seal",
+      requirement: "Complete at least one Daily Challenge.",
+      progress: { type: "daily", label: "Daily Challenges" },
       icon: "sun",
     },
   ];
@@ -141,7 +148,7 @@
     }
 
     getAll() {
-      return ACHIEVEMENTS;
+      return [...ACHIEVEMENTS];
     }
 
     getById(achievementId) {
@@ -180,7 +187,7 @@
     }
 
     /**
-     * Evaluates all six achievement conditions against current game state.
+      * Evaluates all seven achievement conditions against current game state.
      * Returns an array of newly unlocked achievement objects (empty if none).
      */
     evaluate(context) {
