@@ -500,6 +500,8 @@
 
     const startBtn = document.getElementById("start-btn");
     const menuDailyBtn = document.getElementById("menu-daily-btn");
+    const menuTutorialBtn = document.getElementById("menu-tutorial-btn");
+    const levelsTutorialBtn = document.getElementById("levels-tutorial-btn");
     const dailyPlayBtn = document.getElementById("daily-play-btn");
     const dailyBackBtn = document.getElementById("daily-back-btn");
     const menuArchiveBtn = document.getElementById("menu-archive-btn");
@@ -581,6 +583,9 @@
     }
 
     let puzzle = null;
+    let tutorial = null;
+    let previousScreenBeforeTutorial = menuScreen;
+    let returnFocusAfterTutorial = menuTutorialBtn || startBtn;
     let previousScreenBeforeArchive = menuScreen;
     let returnFocusAfterArchive = menuArchiveBtn || startBtn;
     let previousScreenBeforeAchievements = menuScreen;
@@ -646,14 +651,58 @@
 
     function setStageHintBar(mode) {
       if (!puzzleHintBarEl) return;
-      puzzleHintBarEl.textContent =
-        mode === "daily"
-          ? "Tab to select · Enter / Space to turn · Esc for daily"
-          : "Tab to select · Enter / Space to turn · Esc for levels";
+      if (mode === "tutorial") {
+        puzzleHintBarEl.textContent = "Tab to select · Enter / Space to turn · Esc to exit tutorial";
+      } else if (mode === "daily") {
+        puzzleHintBarEl.textContent = "Tab to select · Enter / Space to turn · Esc for daily";
+      } else {
+        puzzleHintBarEl.textContent = "Tab to select · Enter / Space to turn · Esc for levels";
+      }
+    }
+
+    function stopTutorialIfActive() {
+      if (tutorial && tutorial.isActive()) {
+        tutorial.stop();
+      }
+    }
+
+    function startTutorial(fromScreen, returnFocusEl) {
+      if (!tutorial || !puzzle) return;
+      if (audio && !audio.isMuted()) {
+        audio.ensureContext();
+      }
+      previousScreenBeforeTutorial = fromScreen || menuScreen;
+      returnFocusAfterTutorial = returnFocusEl || menuTutorialBtn || startBtn;
+      hideVictoryLoreNote();
+
+      const practice = tutorial.getChallenge();
+      if (!puzzle.loadCustomChallenge(practice, "tutorial")) return;
+      setStageHintBar("tutorial");
+      tutorial.start();
+
+      switchScreen(previousScreenBeforeTutorial, gameStage, () => {
+        const nextBtn = document.getElementById("tutorial-next-btn");
+        if (nextBtn) nextBtn.focus();
+      });
+    }
+
+    function exitTutorialToPrevious() {
+      const target = previousScreenBeforeTutorial || menuScreen;
+      if (target === levelSelectScreen && puzzle) {
+        renderLevelSelect(puzzle, levelRefs, openLevel);
+      }
+      switchScreen(gameStage, target, () => {
+        if (returnFocusAfterTutorial) {
+          returnFocusAfterTutorial.focus();
+        } else if (startBtn) {
+          startBtn.focus();
+        }
+      });
     }
 
     function openDailyScreen() {
       if (!daily) return;
+      stopTutorialIfActive();
       renderDailyScreen(daily, dailyRefs);
       switchScreen(menuScreen, dailyScreen, () => {
         if (dailyPlayBtn) dailyPlayBtn.focus();
@@ -665,9 +714,10 @@
       if (audio && !audio.isMuted()) {
         audio.ensureContext();
       }
+      stopTutorialIfActive();
       hideVictoryLoreNote();
       const challenge = daily.getTodayChallenge();
-      if (!puzzle.loadCustomChallenge(challenge)) return;
+      if (!puzzle.loadCustomChallenge(challenge, "daily")) return;
       setStageHintBar("daily");
       switchScreen(dailyScreen, gameStage, () => {
         puzzle.focusFirstSpool();
@@ -679,6 +729,7 @@
       if (audio && !audio.isMuted()) {
         audio.ensureContext();
       }
+      stopTutorialIfActive();
       hideVictoryLoreNote();
       if (!puzzle.loadLevel(levelId, false)) return;
       setStageHintBar("campaign");
@@ -695,6 +746,30 @@
       } else if (levelsBackBtn) {
         levelsBackBtn.focus();
       }
+    }
+
+    if (window.ArchiveTutorial) {
+      tutorial = new window.ArchiveTutorial({
+        barEl: document.getElementById("tutorial-bar"),
+        stepCounterEl: document.getElementById("tutorial-step-counter"),
+        progressBarEl: document.getElementById("tutorial-progress-fill"),
+        stepTitleEl: document.getElementById("tutorial-step-title"),
+        stepBodyEl: document.getElementById("tutorial-step-body"),
+        stepActionEl: document.getElementById("tutorial-step-action"),
+        backBtn: document.getElementById("tutorial-back-btn"),
+        nextBtn: document.getElementById("tutorial-next-btn"),
+        skipBtn: document.getElementById("tutorial-skip-btn"),
+        finishBtn: document.getElementById("tutorial-finish-btn"),
+        hudEl: document.getElementById("puzzle-hud"),
+        boardEl: document.getElementById("puzzle-board"),
+        hintBtnEl: document.getElementById("hint-btn"),
+        menuBtnEl: menuTutorialBtn,
+        menuLabelEl: document.getElementById("menu-tutorial-label"),
+        levelsBtnLabelEl: document.getElementById("levels-tutorial-label"),
+        onExit: () => exitTutorialToPrevious(),
+      });
+      tutorial.init();
+      window.archiveTutorial = tutorial;
     }
 
     if (window.SpoolLockPuzzle) {
@@ -778,6 +853,17 @@
 
           return result;
         },
+        onRotate: () => {
+          if (tutorial && tutorial.isActive()) {
+            tutorial.syncHighlights();
+          }
+        },
+        onTutorialSolved: () => {
+          if (tutorial) {
+            tutorial.markCompleted();
+            tutorial.clearHighlights();
+          }
+        },
       });
       puzzle.init();
       window.archivePuzzle = puzzle;
@@ -811,6 +897,18 @@
 
     if (menuDailyBtn) {
       menuDailyBtn.addEventListener("click", openDailyScreen);
+    }
+
+    if (menuTutorialBtn) {
+      menuTutorialBtn.addEventListener("click", () => {
+        startTutorial(menuScreen, menuTutorialBtn);
+      });
+    }
+
+    if (levelsTutorialBtn) {
+      levelsTutorialBtn.addEventListener("click", () => {
+        startTutorial(levelSelectScreen, levelsTutorialBtn);
+      });
     }
 
     if (dailyPlayBtn) {
@@ -868,6 +966,7 @@
 
     if (stageLevelsBtn) {
       stageLevelsBtn.addEventListener("click", () => {
+        stopTutorialIfActive();
         hideVictoryLoreNote();
         renderLevelSelect(puzzle, levelRefs, openLevel);
         switchScreen(gameStage, levelSelectScreen, focusFirstUnlockedLevel);
@@ -876,6 +975,7 @@
 
     if (backBtn) {
       backBtn.addEventListener("click", () => {
+        stopTutorialIfActive();
         hideVictoryLoreNote();
         switchScreen(gameStage, menuScreen, () => {
           if (startBtn) startBtn.focus();
@@ -892,7 +992,9 @@
         closeArchive();
       } else if (gameStage && !gameStage.hidden) {
         hideVictoryLoreNote();
-        if (puzzle && puzzle.getActiveMode() === "daily" && daily) {
+        if (tutorial && tutorial.isActive()) {
+          tutorial.handleSkip();
+        } else if (puzzle && puzzle.getActiveMode() === "daily" && daily) {
           renderDailyScreen(daily, dailyRefs);
           switchScreen(gameStage, dailyScreen, () => {
             if (dailyPlayBtn) dailyPlayBtn.focus();

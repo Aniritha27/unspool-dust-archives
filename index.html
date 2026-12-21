@@ -92,6 +92,9 @@
           <button id="menu-achievements-btn" class="btn-secondary btn-menu-archive" type="button">
             Achievements <span id="menu-achievements-count" class="archive-btn-count">(0 / 7)</span>
           </button>
+          <button id="menu-tutorial-btn" class="btn-secondary btn-menu-archive" type="button" aria-label="Start the interactive tutorial">
+            <span id="menu-tutorial-label">Tutorial</span>
+          </button>
         </div>
       </nav>
     </div>
@@ -211,6 +214,9 @@
           <span class="btn-hint__glyph" aria-hidden="true">&#9670;</span>
           <span id="levels-achievements-label">Achievements (0 / 7)</span>
         </button>
+        <button id="levels-tutorial-btn" class="btn-secondary" type="button">
+          <span id="levels-tutorial-label">Tutorial</span>
+        </button>
         <button id="levels-back-btn" class="btn-secondary" type="button">
           Return to Menu
         </button>
@@ -296,7 +302,34 @@
         </p>
       </header>
 
-      <div class="puzzle-hud" aria-label="Chamber progress">
+      <!-- Interactive Tutorial Guide Card (shown only in tutorial mode) -->
+      <aside id="tutorial-bar" class="tutorial-bar" aria-label="Interactive tutorial guide" aria-live="polite" hidden>
+        <div class="tutorial-bar__top">
+          <span id="tutorial-step-counter" class="tutorial-step-counter">Step 1 of 6 &middot; Objective</span>
+          <button id="tutorial-skip-btn" class="tutorial-skip-btn" type="button">
+            Skip Tutorial
+          </button>
+        </div>
+        <div class="tutorial-progress-track" aria-hidden="true">
+          <span id="tutorial-progress-fill" class="tutorial-progress-fill"></span>
+        </div>
+        <h3 id="tutorial-step-title" class="tutorial-step-title">Unseal the Brass Mechanism</h3>
+        <p id="tutorial-step-body" class="tutorial-step-body"></p>
+        <p id="tutorial-step-action" class="tutorial-step-action"></p>
+        <div class="tutorial-bar__actions">
+          <button id="tutorial-back-btn" class="btn-secondary tutorial-nav-btn" type="button">
+            Back
+          </button>
+          <button id="tutorial-next-btn" class="btn-primary-sm tutorial-nav-btn" type="button">
+            Next
+          </button>
+          <button id="tutorial-finish-btn" class="btn-primary-sm tutorial-nav-btn" type="button" hidden>
+            Finish
+          </button>
+        </div>
+      </aside>
+
+      <div id="puzzle-hud" class="puzzle-hud" aria-label="Chamber progress">
         <div class="hud-stat">
           <span class="hud-label">Aligned</span>
           <span id="puzzle-aligned" class="hud-value">0 / 3</span>
@@ -390,6 +423,7 @@
   <script src="js/daily.js"></script>
   <script src="js/lore.js"></script>
   <script src="js/achievements.js"></script>
+  <script src="js/tutorial.js"></script>
   <script src="js/puzzle.js"></script>
   <script src="js/main.js"></script>
 </body>

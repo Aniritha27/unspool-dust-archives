@@ -244,10 +244,13 @@
       this.audio = options.audio || null;
       this.onProgressChange = typeof options.onProgressChange === "function" ? options.onProgressChange : null;
       this.onDailySolved = typeof options.onDailySolved === "function" ? options.onDailySolved : null;
+      this.onTutorialSolved = typeof options.onTutorialSolved === "function" ? options.onTutorialSolved : null;
+      this.onRotate = typeof options.onRotate === "function" ? options.onRotate : null;
 
       this.currentLevelIndex = 0;
       this.activeMode = "campaign";
       this.activeDaily = null;
+      this.activeTutorialChallenge = null;
       this.maxHints = MAX_HINTS;
       this.spools = [];
       this.spoolElements = [];
@@ -325,6 +328,7 @@
 
       this.activeMode = "campaign";
       this.activeDaily = null;
+      this.activeTutorialChallenge = null;
       this.currentLevelIndex = idx;
       const level = LEVELS[idx];
       this.maxHints = level.maxHints || MAX_HINTS;
@@ -335,13 +339,15 @@
       return true;
     }
 
-    loadCustomChallenge(challenge) {
+    loadCustomChallenge(challenge, mode) {
       if (!challenge || !Array.isArray(challenge.spools) || challenge.spools.length === 0) {
         return false;
       }
 
-      this.activeMode = "daily";
-      this.activeDaily = challenge;
+      const resolvedMode = mode === "tutorial" ? "tutorial" : "daily";
+      this.activeMode = resolvedMode;
+      this.activeDaily = resolvedMode === "daily" ? challenge : null;
+      this.activeTutorialChallenge = resolvedMode === "tutorial" ? challenge : null;
       this.maxHints = challenge.maxHints || MAX_HINTS;
 
       this.updateLevelHeader(challenge);
@@ -735,6 +741,16 @@
 
       this.updateUI();
 
+      if (this.onRotate) {
+        this.onRotate({
+          index,
+          affectedIndices,
+          mode: this.activeMode,
+          solved: this.solved,
+          turns: this.turns,
+        });
+      }
+
       if (this.audio) {
         this.audio.playSpoolTurn();
         if (this.solved) {
@@ -941,6 +957,43 @@
       this.clearAllLinkPreviews();
       this.clearHintPanel();
 
+      if (this.activeMode === "tutorial") {
+        if (this.boardEl) {
+          this.boardEl.classList.add("puzzle-board--solved");
+        }
+        if (this.resetBtn) {
+          this.resetBtn.disabled = true;
+        }
+        if (this.victoryKickerEl) {
+          this.victoryKickerEl.textContent = "Tutorial Seal Aligned";
+        }
+        const turnWord = this.turns === 1 ? "turn" : "turns";
+        if (this.victoryMetaEl) {
+          this.victoryMetaEl.textContent = `Practice lock completed in ${this.turns} ${turnWord}. No campaign records were modified.`;
+        }
+        if (this.victoryUnlockNoteEl) {
+          this.victoryUnlockNoteEl.textContent = "Click Finish in the guide above or Replay Practice to try again.";
+          this.victoryUnlockNoteEl.hidden = false;
+        }
+        if (this.nextLevelBtn) {
+          this.nextLevelBtn.hidden = true;
+        }
+        if (this.playAgainBtn) {
+          this.playAgainBtn.textContent = "Replay Practice";
+          this.playAgainBtn.classList.remove("btn-primary-sm--secondary");
+        }
+        if (this.victoryEl) {
+          this.victoryEl.hidden = false;
+          void this.victoryEl.offsetWidth;
+          this.victoryEl.classList.add("puzzle-victory--visible");
+        }
+        if (this.onTutorialSolved) {
+          this.onTutorialSolved({ turns: this.turns });
+        }
+        this.announce(`Tutorial seal aligned in ${this.turns} ${turnWord}.`);
+        return;
+      }
+
       if (this.activeMode === "daily" && this.activeDaily) {
         const challenge = this.activeDaily;
         const dailyResult = this.onDailySolved
@@ -1144,8 +1197,16 @@
     }
 
     handlePlayAgain() {
+      if (this.activeMode === "tutorial" && this.activeTutorialChallenge) {
+        this.loadCustomChallenge(this.activeTutorialChallenge, "tutorial");
+        if (this.onRotate) {
+          this.onRotate({ index: -1, affectedIndices: [], mode: "tutorial", solved: false, turns: 0 });
+        }
+        this.focusFirstSpool();
+        return;
+      }
       if (this.activeMode === "daily" && this.activeDaily) {
-        this.loadCustomChallenge(this.activeDaily);
+        this.loadCustomChallenge(this.activeDaily, "daily");
         this.focusFirstSpool();
         return;
       }
