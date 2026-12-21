@@ -354,6 +354,38 @@
       return isPositiveInt(val) ? val : null;
     }
 
+    getCompletedDates() {
+      return [...this.records.completedDates];
+    }
+
+    getMonthCompletedCount(year, monthIndex) {
+      const prefix = `${year}-${pad2(monthIndex + 1)}-`;
+      return this.records.completedDates.filter((key) => key.startsWith(prefix)).length;
+    }
+
+    getHistoryDetails(dateKey, referenceTodayKey) {
+      const todayKey = isValidDateKey(referenceTodayKey) ? referenceTodayKey : this.getTodayKey();
+      const key = isValidDateKey(dateKey) ? dateKey : todayKey;
+      const challenge = this.getChallengeForDate(key);
+      const completed = this.isCompleted(key);
+      const bestTurns = this.getBestTurnsForDate(key);
+      const dayDiff = daysBetweenKeys(todayKey, key);
+
+      return {
+        dateKey: key,
+        displayDate: challenge.displayDate,
+        challengeNumber: challenge.challengeNumber,
+        title: challenge.title,
+        difficulty: challenge.difficulty,
+        difficultyShort: challenge.difficultyShort,
+        minTurns: challenge.minTurns,
+        completed,
+        bestTurns,
+        isToday: key === todayKey,
+        isFuture: dayDiff !== null && dayDiff > 0,
+      };
+    }
+
     getStats(referenceDateKey) {
       const todayKey = isValidDateKey(referenceDateKey) ? referenceDateKey : this.getTodayKey();
       const streaks = computeStreaks(this.records.completedDates, todayKey);
@@ -378,6 +410,11 @@
       const alreadyCompleted = this.records.completedDates.includes(key);
 
       if (alreadyCompleted) {
+        const savedBest = this.records.bestTurnsByDate[key];
+        if (isPositiveInt(turns) && (!isPositiveInt(savedBest) || turns < savedBest)) {
+          this.records.bestTurnsByDate[key] = turns;
+          saveDailyRecords(this.records);
+        }
         return {
           alreadyCompleted: true,
           rewardGranted: false,

@@ -273,7 +273,81 @@
         <button id="daily-play-btn" class="btn-primary-sm" type="button">
           Enter Challenge
         </button>
+        <button id="daily-calendar-btn" class="btn-hint" type="button">
+          <span class="btn-hint__glyph" aria-hidden="true">&#9638;</span>
+          <span>Calendar &amp; History</span>
+        </button>
         <button id="daily-back-btn" class="btn-secondary" type="button">
+          Back
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Daily Challenge Calendar & History Screen -->
+  <section id="daily-calendar-screen" class="screen screen--calendar" aria-label="Daily Challenge Calendar and History" hidden>
+    <div class="calendar-panel">
+      <header class="archive-header">
+        <p class="archive-code puzzle-code">
+          <span class="rule-tick"></span>
+          <span>DAILY SEAL // HISTORY LEDGER</span>
+          <span class="rule-tick"></span>
+        </p>
+        <h2 class="puzzle-title">Challenge Calendar</h2>
+      </header>
+
+      <div class="calendar-nav" aria-label="Month navigation">
+        <button id="calendar-prev-btn" class="calendar-nav-btn" type="button" aria-label="Previous month">
+          &lsaquo;
+        </button>
+        <div class="calendar-month-meta">
+          <span id="calendar-month-label" class="calendar-month-label">December 2026</span>
+          <span id="calendar-month-count" class="calendar-month-count">0 completed this month</span>
+        </div>
+        <div class="calendar-nav-right">
+          <button id="calendar-today-btn" class="calendar-today-btn" type="button">
+            Today
+          </button>
+          <button id="calendar-next-btn" class="calendar-nav-btn" type="button" aria-label="Next month">
+            &rsaquo;
+          </button>
+        </div>
+      </div>
+
+      <div class="calendar-weekdays" aria-hidden="true">
+        <span>Sun</span>
+        <span>Mon</span>
+        <span>Tue</span>
+        <span>Wed</span>
+        <span>Thu</span>
+        <span>Fri</span>
+        <span>Sat</span>
+      </div>
+
+      <div id="calendar-grid" class="calendar-grid" role="grid" aria-label="Monthly challenge dates"></div>
+
+      <div class="calendar-legend" aria-hidden="true">
+        <span class="legend-item"><span class="legend-swatch legend-swatch--completed"></span>Completed</span>
+        <span class="legend-item"><span class="legend-swatch legend-swatch--today"></span>Today</span>
+        <span class="legend-item"><span class="legend-swatch legend-swatch--selected"></span>Selected</span>
+      </div>
+
+      <div id="calendar-detail-card" class="calendar-detail-card" role="status" aria-live="polite">
+        <div class="calendar-detail-top">
+          <div>
+            <p id="cal-detail-date" class="calendar-detail-date">&mdash;</p>
+            <h3 id="cal-detail-title" class="calendar-detail-title">Select a date</h3>
+          </div>
+          <span id="cal-detail-badge" class="daily-status-badge">&mdash;</span>
+        </div>
+        <div class="calendar-detail-meta">
+          <span id="cal-detail-difficulty" class="calendar-detail-chip">&mdash;</span>
+          <span id="cal-detail-score" class="calendar-detail-chip">No record saved</span>
+        </div>
+      </div>
+
+      <div class="archive-actions">
+        <button id="calendar-back-btn" class="btn-secondary" type="button">
           Back
         </button>
       </div>

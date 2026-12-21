@@ -484,6 +484,131 @@
     return challenge;
   }
 
+  const MONTH_NAMES = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ];
+
+  function pad2(num) {
+    return String(num).padStart(2, "0");
+  }
+
+  function renderCalendarDetail(daily, refs, dateKey) {
+    if (!daily || !refs.detailCardEl) return;
+
+    const details = daily.getHistoryDetails(dateKey);
+    refs.detailCardEl.classList.toggle("calendar-detail-card--completed", details.completed);
+
+    if (refs.detailDateEl) {
+      refs.detailDateEl.textContent = `${details.displayDate} · Daily #${details.challengeNumber}`;
+    }
+    if (refs.detailTitleEl) {
+      refs.detailTitleEl.textContent = details.title;
+    }
+    if (refs.detailBadgeEl) {
+      if (details.completed) {
+        refs.detailBadgeEl.textContent = "Completed";
+      } else if (details.isToday) {
+        refs.detailBadgeEl.textContent = "Today · Awaiting";
+      } else if (details.isFuture) {
+        refs.detailBadgeEl.textContent = "Upcoming";
+      } else {
+        refs.detailBadgeEl.textContent = "Not Completed";
+      }
+    }
+    if (refs.detailDifficultyEl) {
+      refs.detailDifficultyEl.textContent = details.difficulty;
+    }
+    if (refs.detailScoreEl) {
+      refs.detailScoreEl.classList.toggle("calendar-detail-chip--score", details.completed);
+      if (details.completed && details.bestTurns !== null) {
+        const turnWord = details.bestTurns === 1 ? "turn" : "turns";
+        refs.detailScoreEl.textContent = `Best: ${details.bestTurns} ${turnWord} (min ${details.minTurns})`;
+      } else if (details.completed) {
+        refs.detailScoreEl.textContent = "Completed (score not saved)";
+      } else {
+        refs.detailScoreEl.textContent = "No record saved";
+      }
+    }
+  }
+
+  function renderDailyCalendar(daily, refs, viewYear, viewMonth, selectedDateKey, onSelectDate) {
+    if (!daily || !refs.gridEl) return;
+
+    const todayKey = daily.getTodayKey();
+    const completedSet = new Set(daily.getCompletedDates());
+    const monthCompleted = daily.getMonthCompletedCount(viewYear, viewMonth);
+
+    if (refs.monthLabelEl) {
+      refs.monthLabelEl.textContent = `${MONTH_NAMES[viewMonth]} ${viewYear}`;
+    }
+    if (refs.monthCountEl) {
+      refs.monthCountEl.textContent = `${monthCompleted} completed this month`;
+    }
+
+    const firstDayWeekday = new Date(Date.UTC(viewYear, viewMonth, 1)).getUTCDay();
+    const daysInMonth = new Date(Date.UTC(viewYear, viewMonth + 1, 0)).getUTCDate();
+
+    refs.gridEl.innerHTML = "";
+
+    // Leading empty cells for weekday alignment
+    for (let i = 0; i < firstDayWeekday; i += 1) {
+      const spacer = document.createElement("span");
+      spacer.className = "calendar-day--empty";
+      spacer.setAttribute("aria-hidden", "true");
+      refs.gridEl.appendChild(spacer);
+    }
+
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const dateKey = `${viewYear}-${pad2(viewMonth + 1)}-${pad2(day)}`;
+      const isCompleted = completedSet.has(dateKey);
+      const isToday = dateKey === todayKey;
+      const isFuture = dateKey > todayKey;
+      const isSelected = dateKey === selectedDateKey;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "calendar-day";
+      btn.dataset.dateKey = dateKey;
+      btn.setAttribute("role", "gridcell");
+      btn.setAttribute("aria-pressed", String(isSelected));
+
+      if (isCompleted) btn.classList.add("calendar-day--completed");
+      if (isToday) btn.classList.add("calendar-day--today");
+      if (isSelected) btn.classList.add("calendar-day--selected");
+      if (isFuture) {
+        btn.classList.add("calendar-day--future");
+        btn.disabled = true;
+      }
+
+      const labelParts = [`${MONTH_NAMES[viewMonth]} ${day}, ${viewYear}`];
+      if (isToday) labelParts.push("today");
+      if (isCompleted) labelParts.push("completed");
+      else if (isFuture) labelParts.push("upcoming");
+      else labelParts.push("not completed");
+      btn.setAttribute("aria-label", labelParts.join(", "));
+
+      const numEl = document.createElement("span");
+      numEl.textContent = String(day);
+      btn.appendChild(numEl);
+
+      if (isCompleted) {
+        const dot = document.createElement("span");
+        dot.className = "calendar-day__dot";
+        dot.setAttribute("aria-hidden", "true");
+        btn.appendChild(dot);
+      }
+
+      if (!isFuture) {
+        btn.addEventListener("click", () => onSelectDate(dateKey));
+      }
+
+      refs.gridEl.appendChild(btn);
+    }
+
+    renderCalendarDetail(daily, refs, selectedDateKey || todayKey);
+  }
+
   function init() {
     let atmosphere = null;
     const dustCanvas = document.getElementById("dust-canvas");
@@ -496,6 +621,7 @@
     const menuScreen = document.getElementById("main-menu");
     const settingsScreen = document.getElementById("settings-screen");
     const dailyScreen = document.getElementById("daily-screen");
+    const dailyCalendarScreen = document.getElementById("daily-calendar-screen");
     const levelSelectScreen = document.getElementById("level-select");
     const archiveScreen = document.getElementById("lore-archive");
     const achievementsScreen = document.getElementById("achievements-screen");
@@ -508,7 +634,12 @@
     const settingsBackBtn = document.getElementById("settings-back-btn");
     const levelsTutorialBtn = document.getElementById("levels-tutorial-btn");
     const dailyPlayBtn = document.getElementById("daily-play-btn");
+    const dailyCalendarBtn = document.getElementById("daily-calendar-btn");
     const dailyBackBtn = document.getElementById("daily-back-btn");
+    const calendarPrevBtn = document.getElementById("calendar-prev-btn");
+    const calendarNextBtn = document.getElementById("calendar-next-btn");
+    const calendarTodayBtn = document.getElementById("calendar-today-btn");
+    const calendarBackBtn = document.getElementById("calendar-back-btn");
     const menuArchiveBtn = document.getElementById("menu-archive-btn");
     const menuAchievementsBtn = document.getElementById("menu-achievements-btn");
     const levelsArchiveBtn = document.getElementById("levels-archive-btn");
@@ -548,6 +679,18 @@
       statStreakEl: document.getElementById("daily-stat-streak"),
       statLongestEl: document.getElementById("daily-stat-longest"),
       playBtnEl: dailyPlayBtn,
+    };
+
+    const calendarRefs = {
+      monthLabelEl: document.getElementById("calendar-month-label"),
+      monthCountEl: document.getElementById("calendar-month-count"),
+      gridEl: document.getElementById("calendar-grid"),
+      detailCardEl: document.getElementById("calendar-detail-card"),
+      detailDateEl: document.getElementById("cal-detail-date"),
+      detailTitleEl: document.getElementById("cal-detail-title"),
+      detailBadgeEl: document.getElementById("cal-detail-badge"),
+      detailDifficultyEl: document.getElementById("cal-detail-difficulty"),
+      detailScoreEl: document.getElementById("cal-detail-score"),
     };
 
     const levelRefs = {
@@ -610,6 +753,61 @@
     let previousFocusBeforeConfirm = null;
     let pendingConfirmCallback = null;
     let hasSyncedInitialLore = false;
+
+    const initialNow = new Date();
+    let calendarViewYear = initialNow.getFullYear();
+    let calendarViewMonth = initialNow.getMonth();
+    let calendarSelectedKey = daily ? daily.getTodayKey() : `${initialNow.getFullYear()}-${pad2(initialNow.getMonth() + 1)}-${pad2(initialNow.getDate())}`;
+
+    function getCalendarSelectionForMonth(year, month) {
+      if (!daily) return `${year}-${pad2(month + 1)}-01`;
+
+      const monthPrefix = `${year}-${pad2(month + 1)}-`;
+      const completedInMonth = daily
+        .getCompletedDates()
+        .filter((dateKey) => dateKey.startsWith(monthPrefix) && dateKey <= daily.getTodayKey());
+      if (completedInMonth.length > 0) {
+        return completedInMonth[completedInMonth.length - 1];
+      }
+
+      const todayKey = daily.getTodayKey();
+      if (todayKey.startsWith(monthPrefix)) return todayKey;
+      return `${year}-${pad2(month + 1)}-01`;
+    }
+
+    function refreshCalendar() {
+      if (!daily) return;
+      renderDailyCalendar(
+        daily,
+        calendarRefs,
+        calendarViewYear,
+        calendarViewMonth,
+        calendarSelectedKey,
+        (pickedKey) => {
+          calendarSelectedKey = pickedKey;
+          refreshCalendar();
+        }
+      );
+    }
+
+    function openDailyCalendar() {
+      if (!daily) return;
+      const now = new Date();
+      calendarViewYear = now.getFullYear();
+      calendarViewMonth = now.getMonth();
+      calendarSelectedKey = daily.getTodayKey();
+      refreshCalendar();
+      switchScreen(dailyScreen, dailyCalendarScreen, () => {
+        if (calendarBackBtn) calendarBackBtn.focus();
+      });
+    }
+
+    function closeDailyCalendar() {
+      if (daily) renderDailyScreen(daily, dailyRefs);
+      switchScreen(dailyCalendarScreen, dailyScreen, () => {
+        if (dailyCalendarBtn) dailyCalendarBtn.focus();
+      });
+    }
 
     function isConfirmOpen() {
       return Boolean(confirmModal && !confirmModal.hidden);
@@ -1099,6 +1297,48 @@
       dailyPlayBtn.addEventListener("click", startDailyChallenge);
     }
 
+    if (dailyCalendarBtn) {
+      dailyCalendarBtn.addEventListener("click", openDailyCalendar);
+    }
+
+    if (calendarPrevBtn) {
+      calendarPrevBtn.addEventListener("click", () => {
+        calendarViewMonth -= 1;
+        if (calendarViewMonth < 0) {
+          calendarViewMonth = 11;
+          calendarViewYear -= 1;
+        }
+        calendarSelectedKey = getCalendarSelectionForMonth(calendarViewYear, calendarViewMonth);
+        refreshCalendar();
+      });
+    }
+
+    if (calendarNextBtn) {
+      calendarNextBtn.addEventListener("click", () => {
+        calendarViewMonth += 1;
+        if (calendarViewMonth > 11) {
+          calendarViewMonth = 0;
+          calendarViewYear += 1;
+        }
+        calendarSelectedKey = getCalendarSelectionForMonth(calendarViewYear, calendarViewMonth);
+        refreshCalendar();
+      });
+    }
+
+    if (calendarTodayBtn) {
+      calendarTodayBtn.addEventListener("click", () => {
+        const now = new Date();
+        calendarViewYear = now.getFullYear();
+        calendarViewMonth = now.getMonth();
+        if (daily) calendarSelectedKey = daily.getTodayKey();
+        refreshCalendar();
+      });
+    }
+
+    if (calendarBackBtn) {
+      calendarBackBtn.addEventListener("click", closeDailyCalendar);
+    }
+
     if (dailyBackBtn) {
       dailyBackBtn.addEventListener("click", () => {
         if (daily) renderDailyScreen(daily, dailyRefs);
@@ -1280,6 +1520,8 @@
             }
           });
         }
+      } else if (dailyCalendarScreen && !dailyCalendarScreen.hidden) {
+        closeDailyCalendar();
       } else if (dailyScreen && !dailyScreen.hidden) {
         if (daily) renderDailyScreen(daily, dailyRefs);
         switchScreen(dailyScreen, menuScreen, () => {
