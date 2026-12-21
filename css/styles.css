@@ -1273,6 +1273,33 @@ body {
   white-space: nowrap;
 }
 
+.setting-control--theme {
+  gap: 0.6rem;
+}
+
+.setting-select {
+  max-width: 13rem;
+  min-height: 2.45rem;
+  padding: 0.45rem 2rem 0.45rem 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-primary);
+  background-color: rgba(15, 11, 7, 0.96);
+  border: 1px solid rgba(197, 155, 87, 0.58);
+  cursor: pointer;
+}
+
+.setting-select:focus-visible {
+  outline: 2px solid var(--brass-bright);
+  outline-offset: 3px;
+}
+
+.setting-select option {
+  color: #efe4d2;
+  background: #0f0c09;
+}
+
 .settings-feedback {
   width: 100%;
   margin-bottom: 1.15rem;
@@ -3354,6 +3381,15 @@ body.no-animations .layer-archway {
     justify-content: space-between;
   }
 
+  .setting-control--theme {
+    flex-wrap: wrap;
+  }
+
+  .setting-select {
+    flex: 1 1 11rem;
+    max-width: 100%;
+  }
+
   .setting-control--stack {
     flex-wrap: wrap;
     gap: 0.5rem;
@@ -3678,6 +3714,384 @@ body.no-animations .layer-archway {
   }
 }
 
+body.board-theme-midnight-blue {
+  --board-surface: #101e33;
+  --board-panel: #1a3150;
+  --board-outline: #78b9f4;
+  --board-detail: #b3d9ff;
+  --board-thread: #e1f3ff;
+  --board-target: #55b8ff;
+  --board-emphasis: #a8e4ff;
+  --board-glow: rgba(75, 166, 255, 0.62);
+  --board-outline-soft: rgba(120, 185, 244, 0.82);
+  --board-detail-soft: rgba(179, 217, 255, 0.92);
+  --board-halo: rgba(85, 184, 255, 0.34);
+  --board-target-soft: rgba(85, 184, 255, 0.92);
+  --board-outline-faint: rgba(120, 185, 244, 0.56);
+  --board-outline-medium: rgba(120, 185, 244, 0.9);
+  --board-drum-highlight: #294d70;
+}
+
+body.board-theme-forest-green {
+  --board-surface: #102318;
+  --board-panel: #1d3c28;
+  --board-outline: #80cf8c;
+  --board-detail: #c0e8bd;
+  --board-thread: #ecffd6;
+  --board-target: #65d67a;
+  --board-emphasis: #adf5ae;
+  --board-glow: rgba(83, 207, 106, 0.58);
+  --board-outline-soft: rgba(128, 207, 140, 0.84);
+  --board-detail-soft: rgba(192, 232, 189, 0.92);
+  --board-halo: rgba(101, 214, 122, 0.34);
+  --board-target-soft: rgba(101, 214, 122, 0.92);
+  --board-outline-faint: rgba(128, 207, 140, 0.56);
+  --board-outline-medium: rgba(128, 207, 140, 0.9);
+  --board-drum-highlight: #315a38;
+}
+
+/* Apply board palettes directly to the live board. The element ID wins over
+   broad High Contrast rules while still inheriting the selected body palette
+   for the bridge and other supporting game UI. */
+#puzzle-board[data-board-theme="midnight-blue"] {
+  --board-surface: #101e33;
+  --board-panel: #1a3150;
+  --board-outline: #78b9f4;
+  --board-detail: #b3d9ff;
+  --board-thread: #e1f3ff;
+  --board-target: #55b8ff;
+  --board-emphasis: #a8e4ff;
+  --board-glow: rgba(75, 166, 255, 0.62);
+  --board-outline-soft: rgba(120, 185, 244, 0.82);
+  --board-detail-soft: rgba(179, 217, 255, 0.92);
+  --board-halo: rgba(85, 184, 255, 0.34);
+  --board-target-soft: rgba(85, 184, 255, 0.92);
+  --board-outline-faint: rgba(120, 185, 244, 0.56);
+  --board-outline-medium: rgba(120, 185, 244, 0.9);
+  --board-drum-highlight: #294d70;
+  background: radial-gradient(ellipse at center, var(--board-panel) 0%, var(--board-surface) 78%);
+  border: 2px solid var(--board-outline);
+  box-shadow: inset 0 0 34px var(--board-glow), 0 0 18px var(--board-glow);
+}
+
+#puzzle-board[data-board-theme="forest-green"] {
+  --board-surface: #102318;
+  --board-panel: #1d3c28;
+  --board-outline: #80cf8c;
+  --board-detail: #c0e8bd;
+  --board-thread: #ecffd6;
+  --board-target: #65d67a;
+  --board-emphasis: #adf5ae;
+  --board-glow: rgba(83, 207, 106, 0.58);
+  --board-outline-soft: rgba(128, 207, 140, 0.84);
+  --board-detail-soft: rgba(192, 232, 189, 0.92);
+  --board-halo: rgba(101, 214, 122, 0.34);
+  --board-target-soft: rgba(101, 214, 122, 0.92);
+  --board-outline-faint: rgba(128, 207, 140, 0.56);
+  --board-outline-medium: rgba(128, 207, 140, 0.9);
+  --board-drum-highlight: #315a38;
+  background: radial-gradient(ellipse at center, var(--board-panel) 0%, var(--board-surface) 78%);
+  border: 2px solid var(--board-outline);
+  box-shadow: inset 0 0 34px var(--board-glow), 0 0 18px var(--board-glow);
+}
+
+#puzzle-board[data-board-theme="midnight-blue"] .spool-btn,
+#puzzle-board[data-board-theme="forest-green"] .spool-btn {
+  border: 2px solid var(--board-outline-soft);
+  background: radial-gradient(circle, var(--board-panel) 0%, var(--board-surface) 76%);
+  box-shadow: inset 0 0 18px var(--board-glow), 0 0 8px var(--board-glow);
+}
+
+#puzzle-board[data-board-theme="midnight-blue"] .spool-housing,
+#puzzle-board[data-board-theme="forest-green"] .spool-housing {
+  fill: var(--board-surface);
+  stroke: var(--board-outline);
+  stroke-width: 2.8;
+}
+
+#puzzle-board[data-board-theme="midnight-blue"] .spool-tick,
+#puzzle-board[data-board-theme="forest-green"] .spool-tick {
+  stroke: var(--board-detail-soft);
+  stroke-width: 1.8;
+}
+
+#puzzle-board[data-board-theme="midnight-blue"] .spool-tick--target,
+#puzzle-board[data-board-theme="forest-green"] .spool-tick--target {
+  stroke: var(--board-target);
+  stroke-width: 3;
+}
+
+#puzzle-board[data-board-theme="midnight-blue"] .spool-clasp__halo,
+#puzzle-board[data-board-theme="forest-green"] .spool-clasp__halo {
+  fill: var(--board-halo);
+  stroke: var(--board-target-soft);
+  stroke-width: 1.6;
+}
+
+#puzzle-board[data-board-theme="midnight-blue"] .spool-clasp__diamond,
+#puzzle-board[data-board-theme="forest-green"] .spool-clasp__diamond {
+  fill: var(--board-surface);
+  stroke: var(--board-target);
+  stroke-width: 2.2;
+}
+
+#puzzle-board[data-board-theme="midnight-blue"] .spool-drum,
+#puzzle-board[data-board-theme="forest-green"] .spool-drum {
+  fill: var(--board-panel);
+  stroke: var(--board-outline);
+  stroke-width: 3.6;
+}
+
+#puzzle-board[data-board-theme="midnight-blue"] .spool-groove,
+#puzzle-board[data-board-theme="forest-green"] .spool-groove {
+  stroke: var(--board-outline-faint);
+  stroke-width: 1.6;
+}
+
+#puzzle-board[data-board-theme="midnight-blue"] .spool-spoke,
+#puzzle-board[data-board-theme="forest-green"] .spool-spoke {
+  stroke: var(--board-outline-medium);
+  stroke-width: 2;
+}
+
+#puzzle-board[data-board-theme="midnight-blue"] .spool-thread,
+#puzzle-board[data-board-theme="forest-green"] .spool-thread {
+  stroke: var(--board-thread);
+  stroke-width: 4;
+}
+
+#puzzle-board[data-board-theme="midnight-blue"] .spool-tip,
+#puzzle-board[data-board-theme="forest-green"] .spool-tip {
+  fill: var(--board-emphasis);
+  stroke: var(--board-surface);
+  stroke-width: 2;
+}
+
+#puzzle-board[data-board-theme="midnight-blue"] .spool-hub,
+#puzzle-board[data-board-theme="forest-green"] .spool-hub {
+  fill: var(--board-surface);
+  stroke: var(--board-detail);
+  stroke-width: 2;
+}
+
+#puzzle-board[data-board-theme="midnight-blue"] .spool-numeral,
+#puzzle-board[data-board-theme="forest-green"] .spool-numeral {
+  fill: #fff;
+}
+
+#puzzle-board[data-board-theme="midnight-blue"] .spool-slot--aligned .spool-housing,
+#puzzle-board[data-board-theme="forest-green"] .spool-slot--aligned .spool-housing,
+#puzzle-board[data-board-theme="midnight-blue"] .spool-slot--hinted .spool-housing,
+#puzzle-board[data-board-theme="forest-green"] .spool-slot--hinted .spool-housing,
+#puzzle-board[data-board-theme="midnight-blue"] .spool-slot--linked-preview .spool-housing,
+#puzzle-board[data-board-theme="forest-green"] .spool-slot--linked-preview .spool-housing {
+  stroke: var(--board-emphasis);
+  filter: drop-shadow(0 0 9px var(--board-glow));
+}
+
+#puzzle-board[data-board-theme="midnight-blue"] .spool-slot--aligned .spool-thread,
+#puzzle-board[data-board-theme="forest-green"] .spool-slot--aligned .spool-thread {
+  stroke: var(--board-emphasis);
+  stroke-dasharray: none;
+}
+
+#puzzle-board[data-board-theme="midnight-blue"] .spool-name,
+#puzzle-board[data-board-theme="forest-green"] .spool-name {
+  color: #fff;
+}
+
+#puzzle-board[data-board-theme="midnight-blue"] .spool-target-label,
+#puzzle-board[data-board-theme="forest-green"] .spool-target-label,
+#puzzle-board[data-board-theme="midnight-blue"] .spool-link-label,
+#puzzle-board[data-board-theme="forest-green"] .spool-link-label,
+#puzzle-board[data-board-theme="midnight-blue"] .spool-state,
+#puzzle-board[data-board-theme="forest-green"] .spool-state {
+  color: var(--board-detail);
+}
+
+body.board-theme-midnight-blue .puzzle-board,
+body.board-theme-forest-green .puzzle-board {
+  background: radial-gradient(ellipse at center, var(--board-panel) 0%, var(--board-surface) 78%);
+  border: 2px solid var(--board-outline);
+  box-shadow: inset 0 0 34px var(--board-glow), 0 0 18px var(--board-glow);
+}
+
+body.board-theme-midnight-blue .puzzle-board--solved,
+body.board-theme-forest-green .puzzle-board--solved {
+  border-color: var(--board-emphasis);
+  box-shadow: 0 0 34px var(--board-glow), inset 0 0 24px var(--board-glow);
+}
+
+body.board-theme-midnight-blue .spool-btn,
+body.board-theme-forest-green .spool-btn {
+  border-color: var(--board-outline-soft);
+  background: radial-gradient(circle, var(--board-panel) 0%, var(--board-surface) 76%);
+  box-shadow: inset 0 0 18px var(--board-glow), 0 0 8px var(--board-glow);
+}
+
+body.board-theme-midnight-blue .spool-housing,
+body.board-theme-forest-green .spool-housing {
+  fill: var(--board-surface);
+  stroke: var(--board-outline);
+  stroke-width: 2.4;
+}
+
+body.board-theme-midnight-blue .spool-tick,
+body.board-theme-forest-green .spool-tick {
+  stroke: var(--board-detail-soft);
+}
+
+body.board-theme-midnight-blue .spool-tick--target,
+body.board-theme-forest-green .spool-tick--target {
+  stroke: var(--board-target);
+  stroke-width: 2.4;
+}
+
+body.board-theme-midnight-blue .spool-clasp__halo,
+body.board-theme-forest-green .spool-clasp__halo {
+  fill: var(--board-halo);
+  stroke: var(--board-target-soft);
+}
+
+body.board-theme-midnight-blue .spool-clasp__diamond,
+body.board-theme-forest-green .spool-clasp__diamond {
+  fill: var(--board-surface);
+  stroke: var(--board-target);
+  stroke-width: 1.8;
+}
+
+body.board-theme-midnight-blue .spool-drum,
+body.board-theme-forest-green .spool-drum {
+  fill: var(--board-panel);
+  stroke: var(--board-outline);
+  stroke-width: 3.2;
+}
+
+body.board-theme-midnight-blue .spool-groove,
+body.board-theme-forest-green .spool-groove {
+  stroke: var(--board-outline-faint);
+}
+
+body.board-theme-midnight-blue .spool-spoke,
+body.board-theme-forest-green .spool-spoke {
+  stroke: var(--board-outline-medium);
+  stroke-width: 1.8;
+}
+
+body.board-theme-midnight-blue .spool-thread,
+body.board-theme-forest-green .spool-thread {
+  stroke: var(--board-thread);
+  stroke-width: 3;
+}
+
+body.board-theme-midnight-blue .spool-tip,
+body.board-theme-forest-green .spool-tip {
+  fill: var(--board-emphasis);
+  stroke: var(--board-surface);
+  stroke-width: 1.6;
+}
+
+body.board-theme-midnight-blue .spool-hub,
+body.board-theme-forest-green .spool-hub {
+  fill: var(--board-surface);
+  stroke: var(--board-detail);
+  stroke-width: 1.8;
+}
+
+body.board-theme-midnight-blue .spool-numeral,
+body.board-theme-forest-green .spool-numeral {
+  fill: #fff;
+}
+
+body.board-theme-midnight-blue .spool-slot--aligned .spool-housing,
+body.board-theme-forest-green .spool-slot--aligned .spool-housing,
+body.board-theme-midnight-blue .spool-slot--hinted .spool-housing,
+body.board-theme-forest-green .spool-slot--hinted .spool-housing,
+body.board-theme-midnight-blue .spool-slot--linked-preview .spool-housing,
+body.board-theme-forest-green .spool-slot--linked-preview .spool-housing {
+  stroke: var(--board-emphasis);
+  filter: drop-shadow(0 0 8px var(--board-glow));
+}
+
+body.board-theme-midnight-blue .spool-slot--aligned .spool-drum,
+body.board-theme-forest-green .spool-slot--aligned .spool-drum,
+body.board-theme-midnight-blue .spool-slot--linked-preview .spool-drum,
+body.board-theme-forest-green .spool-slot--linked-preview .spool-drum {
+  fill: var(--board-drum-highlight);
+  stroke: var(--board-emphasis);
+}
+
+body.board-theme-midnight-blue .spool-slot--aligned .spool-thread,
+body.board-theme-forest-green .spool-slot--aligned .spool-thread {
+  stroke: var(--board-emphasis);
+  stroke-dasharray: none;
+  filter: drop-shadow(0 0 5px var(--board-glow));
+}
+
+body.board-theme-midnight-blue .spool-slot--aligned .spool-tip,
+body.board-theme-forest-green .spool-slot--aligned .spool-tip,
+body.board-theme-midnight-blue .spool-slot--aligned .spool-clasp__diamond,
+body.board-theme-forest-green .spool-slot--aligned .spool-clasp__diamond {
+  fill: var(--board-emphasis);
+  stroke: #fff;
+}
+
+body.board-theme-midnight-blue .spool-name,
+body.board-theme-forest-green .spool-name {
+  color: #fff;
+}
+
+body.board-theme-midnight-blue .spool-target-label,
+body.board-theme-forest-green .spool-target-label,
+body.board-theme-midnight-blue .spool-link-label,
+body.board-theme-forest-green .spool-link-label,
+body.board-theme-midnight-blue .spool-state,
+body.board-theme-forest-green .spool-state {
+  color: var(--board-detail);
+}
+
+body.board-theme-midnight-blue .spool-slot--aligned .spool-state,
+body.board-theme-forest-green .spool-slot--aligned .spool-state,
+body.board-theme-midnight-blue .spool-slot--hinted .spool-name,
+body.board-theme-forest-green .spool-slot--hinted .spool-name {
+  color: var(--board-emphasis);
+}
+
+body.board-theme-midnight-blue .bridge-node,
+body.board-theme-forest-green .bridge-node {
+  background: var(--board-surface);
+  border-color: var(--board-outline);
+}
+
+body.board-theme-midnight-blue .bridge-node--lit,
+body.board-theme-forest-green .bridge-node--lit {
+  background: var(--board-emphasis);
+  border-color: #fff;
+  box-shadow: 0 0 10px var(--board-glow);
+}
+
+body.board-theme-midnight-blue .bridge-line,
+body.board-theme-forest-green .bridge-line {
+  background: var(--board-outline-faint);
+}
+
+body.board-theme-midnight-blue .bridge-line--lit,
+body.board-theme-forest-green .bridge-line--lit {
+  background: var(--board-emphasis);
+  box-shadow: 0 0 9px var(--board-glow);
+}
+
+body.board-theme-midnight-blue .puzzle-hint-panel,
+body.board-theme-forest-green .puzzle-hint-panel {
+  background: linear-gradient(180deg, var(--board-panel), var(--board-surface));
+  border-color: var(--board-outline);
+}
+
+body.board-theme-midnight-blue .hint-panel__text,
+body.board-theme-forest-green .hint-panel__text {
+  color: var(--board-emphasis);
+}
+
 /* User-enabled high contrast: retain the archive palette while strengthening
    text, interactive edges, puzzle marks, and achievement progress. */
 body.high-contrast {
@@ -3870,4 +4284,26 @@ body.high-contrast .badge-progress__meter::-webkit-progress-bar {
 body.high-contrast .badge-progress__meter::-webkit-progress-value,
 body.high-contrast .badge-progress__meter::-moz-progress-bar {
   background: #ffe6a3;
+}
+
+body.high-contrast.board-theme-midnight-blue .spool-housing {
+  stroke: #b6e8ff;
+}
+
+body.high-contrast.board-theme-midnight-blue .spool-thread,
+body.high-contrast.board-theme-midnight-blue .spool-tick--target,
+body.high-contrast.board-theme-midnight-blue .spool-slot--aligned .spool-state {
+  color: #d7efff;
+  stroke: #d7efff;
+}
+
+body.high-contrast.board-theme-forest-green .spool-housing {
+  stroke: #c7f0b5;
+}
+
+body.high-contrast.board-theme-forest-green .spool-thread,
+body.high-contrast.board-theme-forest-green .spool-tick--target,
+body.high-contrast.board-theme-forest-green .spool-slot--aligned .spool-state {
+  color: #e2f5c2;
+  stroke: #e2f5c2;
 }

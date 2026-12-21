@@ -201,6 +201,21 @@
 
         <div class="setting-row">
           <div class="setting-info">
+            <label class="setting-label" for="setting-board-theme">Puzzle Board Theme</label>
+            <span class="setting-desc">Choose the color palette used by spool boards, threads, and alignment markers.</span>
+          </div>
+          <div class="setting-control setting-control--theme">
+            <span id="setting-board-theme-status" class="setting-status" role="status" aria-live="polite">Classic Brass</span>
+            <select id="setting-board-theme" class="setting-select" aria-describedby="setting-board-theme-status">
+              <option value="classic-brass">Classic Brass</option>
+              <option value="midnight-blue">Midnight Blue</option>
+              <option value="forest-green">Forest Green</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
             <span class="setting-label">Tutorial Status</span>
             <span class="setting-desc">Reset tutorial completion so the menu prompts the guided walkthrough again.</span>
           </div>
@@ -215,7 +230,7 @@
         <div class="setting-row">
           <div class="setting-info">
             <span class="setting-label">Default Preferences</span>
-            <span class="setting-desc">Restore Sound (On), Animations (On), and High Contrast (Off). Does not erase records or unlocks.</span>
+            <span class="setting-desc">Restore Sound (On), Animations (On), High Contrast (Off), and Classic Brass board colors. Does not erase records or unlocks.</span>
           </div>
           <div class="setting-control">
             <button id="setting-reset-prefs-btn" class="btn-secondary setting-action-btn" type="button">

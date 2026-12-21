@@ -11,6 +11,7 @@
   "use strict";
 
   const SETTINGS_STORAGE_KEY = "unspool-dust-archives:settings";
+  const BOARD_THEMES = ["classic-brass", "midnight-blue", "forest-green"];
 
   function getSystemAllowsAnimations() {
     try {
@@ -24,6 +25,7 @@
     const fallback = {
       animationsEnabled: getSystemAllowsAnimations(),
       highContrastEnabled: false,
+      boardTheme: "classic-brass",
     };
 
     try {
@@ -44,6 +46,7 @@
           typeof parsed.highContrastEnabled === "boolean"
             ? parsed.highContrastEnabled
             : fallback.highContrastEnabled,
+        boardTheme: BOARD_THEMES.includes(parsed.boardTheme) ? parsed.boardTheme : fallback.boardTheme,
       };
     } catch (_) {
       return fallback;
@@ -57,6 +60,7 @@
         JSON.stringify({
           animationsEnabled: Boolean(settings.animationsEnabled),
           highContrastEnabled: Boolean(settings.highContrastEnabled),
+          boardTheme: BOARD_THEMES.includes(settings.boardTheme) ? settings.boardTheme : "classic-brass",
         })
       );
     } catch (_) {
@@ -85,6 +89,9 @@
       this.animStatusEl = opts.animStatusEl || null;
       this.contrastToggleBtn = opts.contrastToggleBtn || null;
       this.contrastStatusEl = opts.contrastStatusEl || null;
+      this.boardThemeSelect = opts.boardThemeSelect || null;
+      this.boardThemeStatusEl = opts.boardThemeStatusEl || null;
+      this.boardEl = opts.boardEl || null;
       this.resetTutorialBtn = opts.resetTutorialBtn || null;
       this.tutorialStatusEl = opts.tutorialStatusEl || null;
       this.resetPrefsBtn = opts.resetPrefsBtn || null;
@@ -97,6 +104,7 @@
       this.handleSoundToggle = this.handleSoundToggle.bind(this);
       this.handleAnimToggle = this.handleAnimToggle.bind(this);
       this.handleContrastToggle = this.handleContrastToggle.bind(this);
+      this.handleBoardThemeChange = this.handleBoardThemeChange.bind(this);
       this.handleResetTutorial = this.handleResetTutorial.bind(this);
       this.handleResetPrefs = this.handleResetPrefs.bind(this);
     }
@@ -104,6 +112,7 @@
     init() {
       this.applyAnimations(this.prefs.animationsEnabled);
       this.applyHighContrast(this.prefs.highContrastEnabled);
+      this.applyBoardTheme(this.prefs.boardTheme);
 
       if (this.soundToggleBtn) {
         this.soundToggleBtn.addEventListener("click", this.handleSoundToggle);
@@ -113,6 +122,9 @@
       }
       if (this.contrastToggleBtn) {
         this.contrastToggleBtn.addEventListener("click", this.handleContrastToggle);
+      }
+      if (this.boardThemeSelect) {
+        this.boardThemeSelect.addEventListener("change", this.handleBoardThemeChange);
       }
       if (this.resetTutorialBtn) {
         this.resetTutorialBtn.addEventListener("click", this.handleResetTutorial);
@@ -127,7 +139,7 @@
             kicker: "Preferences // Reset",
             title: "Reset Game Preferences?",
             message:
-              "Restore Sound Effects (On), Animations (On), and High Contrast (Off)? Your saved statistics, unlocked levels, lore archive, achievements, daily streak, and tutorial completion will not be erased.",
+              "Restore Sound Effects (On), Animations (On), High Contrast (Off), and Classic Brass board colors? Your saved statistics, unlocked levels, lore archive, achievements, daily streak, and tutorial completion will not be erased.",
             confirmLabel: "Reset Preferences",
             onConfirm: () => this.handleResetPrefs(),
           });
@@ -163,6 +175,21 @@
       if (document.body) {
         document.body.classList.toggle("high-contrast", Boolean(enabled));
       }
+    }
+
+    applyBoardTheme(theme) {
+      const selectedTheme = BOARD_THEMES.includes(theme) ? theme : "classic-brass";
+      if (document.body) {
+        document.body.classList.remove("board-theme-midnight-blue", "board-theme-forest-green");
+        if (selectedTheme !== "classic-brass") {
+          document.body.classList.add(`board-theme-${selectedTheme}`);
+        }
+      }
+      const board = this.boardEl || document.getElementById("puzzle-board");
+      if (board) {
+        board.dataset.boardTheme = selectedTheme;
+      }
+      return selectedTheme;
     }
 
     setAnimationsEnabled(enabled) {
@@ -212,6 +239,28 @@
       this.setHighContrastEnabled(!this.prefs.highContrastEnabled);
     }
 
+    setBoardTheme(theme) {
+      this.prefs.boardTheme = this.applyBoardTheme(theme);
+      saveSettings(this.prefs);
+      this.syncUI();
+      this.showFeedback(`Puzzle board theme set to ${this.getBoardThemeLabel(this.prefs.boardTheme)}.`);
+    }
+
+    getBoardThemeLabel(theme) {
+      const labels = {
+        "classic-brass": "Classic Brass",
+        "midnight-blue": "Midnight Blue",
+        "forest-green": "Forest Green",
+      };
+      return labels[theme] || labels["classic-brass"];
+    }
+
+    handleBoardThemeChange() {
+      if (this.boardThemeSelect) {
+        this.setBoardTheme(this.boardThemeSelect.value);
+      }
+    }
+
     handleResetTutorial() {
       if (!this.tutorial || typeof this.tutorial.resetCompletion !== "function") return;
       this.tutorial.resetCompletion();
@@ -223,8 +272,10 @@
       clearSavedSettings();
       this.prefs.animationsEnabled = true;
       this.prefs.highContrastEnabled = false;
+      this.prefs.boardTheme = "classic-brass";
       this.applyAnimations(true);
       this.applyHighContrast(false);
+      this.applyBoardTheme("classic-brass");
 
       if (this.audio) {
         this.audio.setMuted(false);
@@ -234,7 +285,7 @@
       }
 
       this.syncUI();
-      this.showFeedback("Preferences restored to defaults (Sound On, Animations On, High Contrast Off).");
+      this.showFeedback("Preferences restored to defaults (Sound On, Animations On, High Contrast Off, Classic Brass theme).");
     }
 
     syncUI() {
@@ -275,6 +326,16 @@
       }
       if (this.contrastStatusEl) {
         this.contrastStatusEl.textContent = contrastOn ? "On" : "Off";
+      }
+
+      const boardTheme = BOARD_THEMES.includes(this.prefs.boardTheme)
+        ? this.prefs.boardTheme
+        : "classic-brass";
+      if (this.boardThemeSelect) {
+        this.boardThemeSelect.value = boardTheme;
+      }
+      if (this.boardThemeStatusEl) {
+        this.boardThemeStatusEl.textContent = this.getBoardThemeLabel(boardTheme);
       }
 
       const tutDone = Boolean(this.tutorial && this.tutorial.isCompleted());
