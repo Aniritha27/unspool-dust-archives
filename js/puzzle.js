@@ -237,6 +237,14 @@
       this.victoryEl = options.victoryEl;
       this.victoryKickerEl = options.victoryKickerEl || null;
       this.victoryMetaEl = options.victoryMetaEl;
+      this.victorySummaryEl = options.victorySummaryEl || null;
+      this.summaryLevelEl = options.summaryLevelEl || null;
+      this.summaryDifficultyEl = options.summaryDifficultyEl || null;
+      this.summaryTurnsEl = options.summaryTurnsEl || null;
+      this.summaryTurnsSubEl = options.summaryTurnsSubEl || null;
+      this.summaryHintsEl = options.summaryHintsEl || null;
+      this.summaryBestEl = options.summaryBestEl || null;
+      this.summaryBestSubEl = options.summaryBestSubEl || null;
       this.victoryUnlockNoteEl = options.victoryUnlockNoteEl || null;
       this.nextLevelBtn = options.nextLevelBtn || null;
       this.resetBtn = options.resetBtn;
@@ -424,6 +432,12 @@
       if (this.victoryEl) {
         this.victoryEl.hidden = true;
         this.victoryEl.classList.remove("puzzle-victory--visible");
+      }
+      if (this.victorySummaryEl) {
+        this.victorySummaryEl.hidden = true;
+      }
+      if (this.summaryBestEl && this.summaryBestEl.parentElement) {
+        this.summaryBestEl.parentElement.classList.remove("summary-cell--record");
       }
       if (this.victoryUnlockNoteEl) {
         this.victoryUnlockNoteEl.hidden = true;
@@ -977,6 +991,9 @@
       this.clearHintPanel();
 
       if (this.activeMode === "tutorial") {
+        if (this.victorySummaryEl) {
+          this.victorySummaryEl.hidden = true;
+        }
         if (this.boardEl) {
           this.boardEl.classList.add("puzzle-board--solved");
         }
@@ -1014,6 +1031,9 @@
       }
 
       if (this.activeMode === "daily" && this.activeDaily) {
+        if (this.victorySummaryEl) {
+          this.victorySummaryEl.hidden = true;
+        }
         const challenge = this.activeDaily;
         const dailyResult = this.onDailySolved
           ? this.onDailySolved({
@@ -1084,10 +1104,11 @@
       }
 
       if (this.playAgainBtn) {
-        this.playAgainBtn.textContent = "Play Again";
+        this.playAgainBtn.textContent = "Replay";
       }
 
       const level = this.getCurrentLevel();
+      const hintsUsed = Math.max(0, this.maxHints - this.hintsRemaining);
       const isNewGlobalBest = this.stats.bestTurns === null || this.turns < this.stats.bestTurns;
       if (isNewGlobalBest) {
         this.stats.bestTurns = this.turns;
@@ -1097,7 +1118,8 @@
 
       // Update per-level completion and unlock next level
       const prevLevelBest = this.progress.levelBests[level.id];
-      const isNewLevelBest = !isPositiveInt(prevLevelBest) || this.turns < prevLevelBest;
+      const hasPrevLevelBest = isPositiveInt(prevLevelBest);
+      const isNewLevelBest = !hasPrevLevelBest || this.turns < prevLevelBest;
       if (isNewLevelBest) {
         this.progress.levelBests[level.id] = this.turns;
       }
@@ -1128,14 +1150,61 @@
         this.resetBtn.disabled = true;
       }
 
+      const turnWord = this.turns === 1 ? "turn" : "turns";
+      const congratsByLevel = {
+        beginner: "Well done! You unsealed your first archive chamber with steady precision.",
+        intermediate: "Splendid balance! You mastered the coupled tension of Chamber II.",
+        expert: "Extraordinary mastery! The Vault Weaver Seal bows to your precision.",
+      };
+
       if (this.victoryKickerEl) {
-        this.victoryKickerEl.textContent = `${level.name} Seal Unbound`;
+        this.victoryKickerEl.textContent = `${level.name} Chamber Complete`;
       }
 
       if (this.victoryMetaEl) {
-        const turnWord = this.turns === 1 ? "turn" : "turns";
-        const bestNote = isNewGlobalBest ? " New personal best!" : "";
-        this.victoryMetaEl.textContent = `All ${this.spools.length} archive threads locked in ${this.turns} ${turnWord}.${bestNote}`;
+        this.victoryMetaEl.textContent =
+          congratsByLevel[level.id] || `Congratulations! All ${this.spools.length} archive threads are locked.`;
+      }
+
+      if (this.victorySummaryEl) {
+        this.victorySummaryEl.hidden = false;
+      }
+      if (this.summaryLevelEl) {
+        this.summaryLevelEl.textContent = level.name;
+      }
+      if (this.summaryDifficultyEl) {
+        this.summaryDifficultyEl.textContent = level.difficulty;
+      }
+      if (this.summaryTurnsEl) {
+        this.summaryTurnsEl.textContent = String(this.turns);
+      }
+      if (this.summaryTurnsSubEl) {
+        this.summaryTurnsSubEl.textContent = turnWord;
+      }
+      if (this.summaryHintsEl) {
+        this.summaryHintsEl.textContent = `${hintsUsed} / ${this.maxHints}`;
+      }
+      if (this.summaryBestEl && this.summaryBestSubEl) {
+        const bestCell = this.summaryBestEl.parentElement;
+        if (bestCell) {
+          bestCell.classList.toggle("summary-cell--record", isNewLevelBest);
+        }
+
+        if (!hasPrevLevelBest) {
+          this.summaryBestEl.textContent = `${this.turns} ${turnWord}`;
+          this.summaryBestSubEl.textContent = "First record set";
+        } else if (this.turns < prevLevelBest) {
+          const saved = prevLevelBest - this.turns;
+          this.summaryBestEl.textContent = "New Best!";
+          this.summaryBestSubEl.textContent = `-${saved} vs ${prevLevelBest}`;
+        } else if (this.turns === prevLevelBest) {
+          this.summaryBestEl.textContent = `${prevLevelBest} ${prevLevelBest === 1 ? "turn" : "turns"}`;
+          this.summaryBestSubEl.textContent = "Tied personal best";
+        } else {
+          const diff = this.turns - prevLevelBest;
+          this.summaryBestEl.textContent = `${prevLevelBest} ${prevLevelBest === 1 ? "turn" : "turns"}`;
+          this.summaryBestSubEl.textContent = `+${diff} vs best`;
+        }
       }
 
       if (this.victoryUnlockNoteEl) {
@@ -1153,7 +1222,7 @@
       if (this.nextLevelBtn) {
         this.nextLevelBtn.hidden = !nextLevel;
         if (nextLevel) {
-          this.nextLevelBtn.textContent = `Next: ${nextLevel.name}`;
+          this.nextLevelBtn.textContent = `Continue: ${nextLevel.name}`;
         }
       }
 

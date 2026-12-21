@@ -2633,16 +2633,99 @@ body.no-animations .layer-archway {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.3rem;
-  width: min(500px, 100%);
-  margin: 0.1rem 0 1rem;
-  padding: 0.85rem 1.35rem;
+  gap: 0.28rem;
+  width: min(620px, 100%);
+  margin: 0.05rem 0 0.85rem;
+  padding: 0.8rem 1.2rem;
   background: linear-gradient(180deg, rgba(58, 42, 22, 0.58) 0%, rgba(28, 20, 12, 0.72) 100%);
   border: 1px solid rgba(230, 201, 138, 0.52);
   box-shadow: 0 0 28px rgba(212, 169, 92, 0.16);
   opacity: 0;
   transform: translateY(6px);
   transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.victory-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0.35rem 0 0.3rem;
+}
+
+.victory-summary[hidden] {
+  display: none;
+}
+
+.summary-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12rem;
+  padding: 0.46rem 0.42rem;
+  background: rgba(11, 8, 6, 0.58);
+  border: 1px solid rgba(197, 155, 87, 0.24);
+}
+
+.summary-cell--record {
+  border-color: rgba(230, 201, 138, 0.68);
+  background: rgba(48, 35, 18, 0.52);
+  box-shadow: inset 0 0 12px rgba(230, 201, 138, 0.12);
+}
+
+.summary-label {
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.summary-value {
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--brass-bright);
+  white-space: nowrap;
+}
+
+.summary-sub {
+  font-family: var(--font-serif);
+  font-size: 0.78rem;
+  line-height: 1.2;
+  color: var(--ink-secondary);
+}
+
+/* Tighten vertical rhythm subtly when completion summary is visible on desktop */
+.puzzle-panel:has(.victory-summary:not([hidden])) {
+  padding-top: 1.15rem;
+  padding-bottom: 1.05rem;
+}
+
+.puzzle-panel:has(.victory-summary:not([hidden])) .puzzle-hud {
+  margin-top: 0.6rem;
+  padding: 0.34rem 1.25rem;
+}
+
+.puzzle-panel:has(.victory-summary:not([hidden])) .puzzle-stats {
+  margin-top: 0.38rem;
+}
+
+.puzzle-panel:has(.victory-summary:not([hidden])) .puzzle-mechanism {
+  margin: 0.68rem 0 0.6rem;
+}
+
+.puzzle-panel:has(.victory-summary:not([hidden])) .puzzle-board {
+  padding: 0.72rem 1rem 0.68rem;
+}
+
+.puzzle-panel:has(.victory-summary:not([hidden])) .spool-btn {
+  width: min(108px, 100%);
+}
+
+.puzzle-panel:has(.victory-summary:not([hidden])) .puzzle-hint {
+  margin-top: 0.5rem;
 }
 
 .puzzle-victory[hidden] {
@@ -2695,17 +2778,6 @@ body.no-animations .layer-archway {
   display: none;
 }
 
-.btn-primary-sm--secondary {
-  color: var(--brass-bright);
-  background: transparent;
-  border-color: rgba(230, 201, 138, 0.55);
-}
-
-.btn-primary-sm--secondary:hover {
-  color: #fff6e4;
-  background: rgba(197, 155, 87, 0.14);
-}
-
 .btn-primary-sm {
   padding: 0.56rem 1.65rem;
   font-family: var(--font-display);
@@ -2718,6 +2790,17 @@ body.no-animations .layer-archway {
   border: 1px solid #f5e2b6;
   cursor: pointer;
   transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.btn-primary-sm--secondary {
+  color: var(--brass-bright);
+  background: transparent;
+  border-color: rgba(230, 201, 138, 0.55);
+}
+
+.btn-primary-sm--secondary:hover {
+  color: #fff6e4;
+  background: rgba(197, 155, 87, 0.14);
 }
 
 .btn-primary-sm:hover {
@@ -3149,6 +3232,21 @@ body.no-animations .layer-archway {
   .puzzle-hint {
     font-size: 0.54rem;
     letter-spacing: 0.14em;
+  }
+
+  .victory-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .summary-value {
+    font-size: 0.78rem;
+    white-space: normal;
+  }
+
+  .puzzle-panel:has(.victory-summary:not([hidden])) .spool-btn {
+    width: 100%;
+    max-width: 96px;
   }
 }
 
