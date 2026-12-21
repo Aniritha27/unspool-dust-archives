@@ -11,6 +11,7 @@
   const MAX_HINTS = 3;
   const STATS_STORAGE_KEY = "unspool-dust-archives:stats";
   const PROGRESS_STORAGE_KEY = "unspool-dust-archives:progress";
+  const SAVED_GAME_STORAGE_KEY = "unspool-dust-archives:saved-game";
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   // Target clasp coordinates on the 140x140 spool viewBox (0=N, 1=E, 2=S, 3=W)
@@ -260,6 +261,7 @@
       this.onTutorialSolved = typeof options.onTutorialSolved === "function" ? options.onTutorialSolved : null;
       this.onRotate = typeof options.onRotate === "function" ? options.onRotate : null;
       this.confirmAction = typeof options.confirmAction === "function" ? options.confirmAction : null;
+      this.onSavedGameChange = typeof options.onSavedGameChange === "function" ? options.onSavedGameChange : null;
 
       this.currentLevelIndex = 0;
       this.activeMode = "campaign";
@@ -328,8 +330,9 @@
         this.copyResultsBtn.addEventListener("click", this.handleCopyResults);
       }
 
-      this.loadLevel("beginner", false);
+      this.loadLevel("beginner", false, { preserveSavedGame: true, suppressAutosave: true });
       this.notifyProgressChange();
+      this.notifySavedGameChange();
     }
 
     getLevels() {
@@ -363,10 +366,13 @@
       return this.progress.completedIds.includes(levelId);
     }
 
-    loadLevel(levelId, shuffled) {
+    loadLevel(levelId, shuffled, options) {
       const idx = getLevelIndex(levelId);
       if (idx === -1) return false;
       if (!this.isLevelUnlocked(levelId)) return false;
+
+      const opts = options || {};
+      if (!opts.preserveSavedGame) this.clearSavedGame();
 
       this.activeMode = "campaign";
       this.activeDaily = null;
@@ -378,15 +384,18 @@
       this.updateLevelHeader(level);
       const spoolConfig = shuffled ? this.buildShuffledConfig(level) : level.spools;
       this.loadConfig(spoolConfig, level);
+      if (!opts.suppressAutosave) this.saveCurrentGame();
       return true;
     }
 
-    loadCustomChallenge(challenge, mode) {
+    loadCustomChallenge(challenge, mode, options) {
       if (!challenge || !Array.isArray(challenge.spools) || challenge.spools.length === 0) {
         return false;
       }
 
       const resolvedMode = mode === "tutorial" ? "tutorial" : "daily";
+      const opts = options || {};
+      if (resolvedMode === "daily" && !opts.preserveSavedGame) this.clearSavedGame();
       this.activeMode = resolvedMode;
       this.activeDaily = resolvedMode === "daily" ? challenge : null;
       this.activeTutorialChallenge = resolvedMode === "tutorial" ? challenge : null;
@@ -394,11 +403,180 @@
 
       this.updateLevelHeader(challenge);
       this.loadConfig(challenge.spools, challenge);
+      if (resolvedMode === "daily" && !opts.suppressAutosave) this.saveCurrentGame();
       return true;
     }
 
     getActiveMode() {
       return this.activeMode;
+    }
+
+    hasSavedGame() {
+      try {
+        return Boolean(window.localStorage.getItem(SAVED_GAME_STORAGE_KEY));
+      } catch (_) {
+        return false;
+      }
+    }
+
+    notifySavedGameChange() {
+      if (this.onSavedGameChange) {
+        this.onSavedGameChange(this.hasSavedGame());
+      }
+    }
+
+    clearSavedGame() {
+      try {
+        window.localStorage.removeItem(SAVED_GAME_STORAGE_KEY);
+      } catch (_) {
+        // Ignore storage errors (private mode / blocked storage).
+      }
+      this.notifySavedGameChange();
+    }
+
+    saveCurrentGame() {
+      if (this.solved || !["campaign", "daily"].includes(this.activeMode) || this.spools.length === 0) {
+        return false;
+      }
+
+      const savedGame = {
+        version: 1,
+        mode: this.activeMode,
+        levelId: this.activeMode === "campaign" ? this.getCurrentLevel().id : null,
+        challenge: this.activeMode === "daily" ? this.activeDaily : null,
+        spools: this.spools.map((spool) => ({
+          id: spool.id,
+          title: spool.title,
+          target: spool.target,
+          start: spool.start,
+          current: spool.current,
+          links: [...spool.links],
+        })),
+        turns: this.turns,
+        hintsRemaining: this.hintsRemaining,
+        hintsUsed: Math.max(0, this.maxHints - this.hintsRemaining),
+        hintCycle: this.hintCycle,
+        activeHintSpoolIndex: this.activeHintSpoolIndex,
+        hintText: this.hintTextEl ? this.hintTextEl.textContent : "",
+        hintPanelVisible: Boolean(this.hintPanelEl && !this.hintPanelEl.hidden),
+        hintsExhaustedVisible: Boolean(this.hintExhaustedEl && !this.hintExhaustedEl.hidden),
+      };
+
+      try {
+        window.localStorage.setItem(SAVED_GAME_STORAGE_KEY, JSON.stringify(savedGame));
+      } catch (_) {
+        // Keep gameplay available if storage is blocked or full.
+        return false;
+      }
+      this.notifySavedGameChange();
+      return true;
+    }
+
+    restoreSavedGame() {
+      let savedGame;
+      try {
+        const raw = window.localStorage.getItem(SAVED_GAME_STORAGE_KEY);
+        if (!raw) return false;
+        savedGame = JSON.parse(raw);
+      } catch (_) {
+        this.clearSavedGame();
+        return false;
+      }
+
+      const isObject = savedGame && typeof savedGame === "object" && !Array.isArray(savedGame);
+      const validSpools = isObject && Array.isArray(savedGame.spools) &&
+        savedGame.spools.length >= 3 && savedGame.spools.length <= 4 &&
+        savedGame.spools.every((spool) =>
+          spool && typeof spool === "object" &&
+          typeof spool.id === "string" && typeof spool.title === "string" &&
+          [spool.target, spool.start, spool.current].every((position) =>
+            Number.isInteger(position) && position >= 0 && position < 4
+          ) && Array.isArray(spool.links) &&
+          spool.links.every((index) => Number.isInteger(index) && index >= 0 && index < savedGame.spools.length)
+        );
+      const validCommon = isObject && savedGame.version === 1 && validSpools &&
+        isNonNegativeInt(savedGame.turns) && isNonNegativeInt(savedGame.hintsRemaining) &&
+        savedGame.hintsRemaining <= MAX_HINTS && isNonNegativeInt(savedGame.hintsUsed) &&
+        savedGame.hintsUsed + savedGame.hintsRemaining === MAX_HINTS &&
+        isNonNegativeInt(savedGame.hintCycle) &&
+        (savedGame.activeHintSpoolIndex === null ||
+          (Number.isInteger(savedGame.activeHintSpoolIndex) &&
+            savedGame.activeHintSpoolIndex >= 0 && savedGame.activeHintSpoolIndex < savedGame.spools.length));
+
+      if (!validCommon) {
+        this.clearSavedGame();
+        return false;
+      }
+
+      let level;
+      let challenge = null;
+      if (savedGame.mode === "campaign") {
+        const index = getLevelIndex(savedGame.levelId);
+        if (index < 0 || !this.isLevelUnlocked(savedGame.levelId)) {
+          this.clearSavedGame();
+          return false;
+        }
+        this.currentLevelIndex = index;
+        level = LEVELS[index];
+        this.activeMode = "campaign";
+        this.activeDaily = null;
+        this.activeTutorialChallenge = null;
+        this.maxHints = level.maxHints || MAX_HINTS;
+      } else if (savedGame.mode === "daily" && savedGame.challenge &&
+        typeof savedGame.challenge.dateKey === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(savedGame.challenge.dateKey) &&
+        isPositiveInt(savedGame.challenge.challengeNumber) &&
+        window.DailyChallengeManager &&
+        typeof window.DailyChallengeManager.generateDailyChallenge === "function") {
+        challenge = window.DailyChallengeManager.generateDailyChallenge(savedGame.challenge.dateKey);
+        if (challenge.dateKey !== savedGame.challenge.dateKey ||
+          challenge.challengeNumber !== savedGame.challenge.challengeNumber ||
+          savedGame.spools.length !== challenge.spools.length) {
+          this.clearSavedGame();
+          return false;
+        }
+        this.activeMode = "daily";
+        this.activeDaily = challenge;
+        this.activeTutorialChallenge = null;
+        this.maxHints = challenge.maxHints || MAX_HINTS;
+        level = challenge;
+      } else {
+        this.clearSavedGame();
+        return false;
+      }
+
+      if (savedGame.spools.length !== level.spools.length ||
+        savedGame.spools.some((spool, index) => spool.id !== level.spools[index].id)) {
+        this.clearSavedGame();
+        return false;
+      }
+
+      if (savedGame.hintsRemaining > this.maxHints) {
+        this.clearSavedGame();
+        return false;
+      }
+
+      this.updateLevelHeader(level);
+      this.loadConfig(savedGame.spools, level);
+      this.spools.forEach((spool, index) => {
+        spool.current = savedGame.spools[index].current;
+        spool.visualDeg = spool.current * STEP_DEG;
+        const refs = this.spoolElements[index];
+        if (refs && refs.rotor) refs.rotor.style.transform = `rotate(${spool.visualDeg}deg)`;
+      });
+      this.turns = savedGame.turns;
+      this.hintsRemaining = savedGame.hintsRemaining;
+      this.hintCycle = savedGame.hintCycle;
+      this.activeHintSpoolIndex = savedGame.activeHintSpoolIndex;
+      if (savedGame.hintPanelVisible) {
+        this.showHintMessage(
+          typeof savedGame.hintText === "string" ? savedGame.hintText : "",
+          Boolean(savedGame.hintsExhaustedVisible)
+        );
+      }
+      this.updateUI();
+      this.notifySavedGameChange();
+      return true;
     }
 
     setPaused(paused) {
@@ -909,6 +1087,7 @@
       }
 
       this.updateUI();
+      if (!this.solved) this.saveCurrentGame();
 
       if (this.onRotate) {
         this.onRotate({
@@ -1054,6 +1233,7 @@
 
       this.showHintMessage(hintText, exhausted);
       this.updateUI();
+      this.saveCurrentGame();
       const hintWord = this.hintsRemaining === 1 ? "hint" : "hints";
       this.announce(
         exhausted
@@ -1132,6 +1312,10 @@
       this.activeHintSpoolIndex = null;
       this.clearAllLinkPreviews();
       this.clearHintPanel();
+
+      if (this.activeMode !== "tutorial") {
+        this.clearSavedGame();
+      }
 
       if (this.activeMode === "tutorial") {
         if (this.victorySummaryEl) {
@@ -1429,6 +1613,7 @@
       });
 
       this.updateUI();
+      this.saveCurrentGame();
       this.announce("Spools reset to starting tension.");
       this.focusFirstSpool();
     }
@@ -1449,7 +1634,9 @@
         return;
       }
       const level = this.getCurrentLevel();
+      this.clearSavedGame();
       this.loadConfig(this.buildShuffledConfig(level), level);
+      this.saveCurrentGame();
       this.focusFirstSpool();
     }
 

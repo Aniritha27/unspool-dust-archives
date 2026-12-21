@@ -701,6 +701,7 @@
     const gameStage = document.getElementById("game-stage");
 
     const startBtn = document.getElementById("start-btn");
+    const continueGameBtn = document.getElementById("continue-game-btn");
     const menuDailyBtn = document.getElementById("menu-daily-btn");
     const menuTutorialBtn = document.getElementById("menu-tutorial-btn");
     const menuSettingsBtn = document.getElementById("menu-settings-btn");
@@ -968,17 +969,19 @@
     }
 
     function confirmLeaveActivePuzzle(onProceed) {
+      const hintsUsed = puzzle ? Math.max(0, puzzle.maxHints - puzzle.hintsRemaining) : 0;
       if (
         puzzle &&
         !puzzle.solved &&
-        puzzle.turns > 0 &&
+        (puzzle.turns > 0 || hintsUsed > 0) &&
         puzzle.getActiveMode() !== "tutorial"
       ) {
         const turnWord = puzzle.turns === 1 ? "turn" : "turns";
+        const hintWord = hintsUsed === 1 ? "hint" : "hints";
         showConfirmDialog({
           kicker: "Archive Chamber // Leave Attempt",
           title: "Leave Current Attempt?",
-          message: `You have made ${puzzle.turns} ${turnWord} in this chamber. Leaving now will discard your current attempt so a new attempt will start when you return.`,
+          message: `You have made ${puzzle.turns} ${turnWord} and used ${hintsUsed} ${hintWord}. Your current moves and hints will be saved, and you can continue this attempt from the main menu.`,
           confirmLabel: "Leave Chamber",
           onConfirm: onProceed,
         });
@@ -1145,7 +1148,7 @@
         showConfirmDialog({
           kicker: "Archive Chamber // Leave Attempt",
           title: "Return to Main Menu?",
-          message: `This attempt has ${puzzle.turns} ${turnWord} and ${hintsUsed} ${hintWord} used. Returning to the menu will discard the current attempt.`,
+          message: `This attempt has ${puzzle.turns} ${turnWord} and ${hintsUsed} ${hintWord} used. Your progress is saved; choose Continue Game from the main menu to resume.`,
           confirmLabel: "Leave Attempt",
           onConfirm: returnToMenu,
         });
@@ -1334,6 +1337,9 @@
         resetBtn: document.getElementById("reset-btn"),
         pauseBtn,
         playAgainBtn: document.getElementById("play-again-btn"),
+        onSavedGameChange: (hasSavedGame) => {
+          if (continueGameBtn) continueGameBtn.hidden = !hasSavedGame;
+        },
         audio,
         confirmAction: showConfirmDialog,
         onProgressChange: (_stats, progress) => {
@@ -1403,6 +1409,7 @@
         },
       });
       puzzle.init();
+      puzzle.restoreSavedGame();
       window.archivePuzzle = puzzle;
     }
 
@@ -1429,6 +1436,24 @@
         }
         renderLevelSelect(puzzle, levelRefs, openLevel);
         switchScreen(menuScreen, levelSelectScreen, focusFirstUnlockedLevel);
+      });
+    }
+
+    if (continueGameBtn) {
+      continueGameBtn.addEventListener("click", () => {
+        if (!puzzle || !puzzle.restoreSavedGame()) {
+          continueGameBtn.hidden = true;
+          return;
+        }
+        renderCurrentAchievements();
+        const mode = puzzle.getActiveMode();
+        setStageHintBar(mode);
+        if (audio && !audio.isMuted()) {
+          audio.ensureContext();
+        }
+        switchScreen(menuScreen, gameStage, () => {
+          puzzle.focusFirstSpool();
+        });
       });
     }
 
