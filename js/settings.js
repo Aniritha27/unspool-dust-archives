@@ -2,7 +2,7 @@
  * G1156: Unspool Dust Archives
  * Commit 11: Game Settings and Preferences.
  *
- * Manages persisted visual/animation preferences safely in localStorage,
+ * Manages persisted visual/accessibility preferences safely in localStorage,
  * synchronizes sound preferences with ArchiveAudio, and exposes actions to
  * reset tutorial completion and game preferences without touching saved
  * player records (stats, progression, lore, achievements, or daily streaks).
@@ -23,6 +23,7 @@
   function loadSettings() {
     const fallback = {
       animationsEnabled: getSystemAllowsAnimations(),
+      highContrastEnabled: false,
     };
 
     try {
@@ -39,6 +40,10 @@
           typeof parsed.animationsEnabled === "boolean"
             ? parsed.animationsEnabled
             : fallback.animationsEnabled,
+        highContrastEnabled:
+          typeof parsed.highContrastEnabled === "boolean"
+            ? parsed.highContrastEnabled
+            : fallback.highContrastEnabled,
       };
     } catch (_) {
       return fallback;
@@ -51,6 +56,7 @@
         SETTINGS_STORAGE_KEY,
         JSON.stringify({
           animationsEnabled: Boolean(settings.animationsEnabled),
+          highContrastEnabled: Boolean(settings.highContrastEnabled),
         })
       );
     } catch (_) {
@@ -77,6 +83,8 @@
       this.soundStatusEl = opts.soundStatusEl || null;
       this.animToggleBtn = opts.animToggleBtn || null;
       this.animStatusEl = opts.animStatusEl || null;
+      this.contrastToggleBtn = opts.contrastToggleBtn || null;
+      this.contrastStatusEl = opts.contrastStatusEl || null;
       this.resetTutorialBtn = opts.resetTutorialBtn || null;
       this.tutorialStatusEl = opts.tutorialStatusEl || null;
       this.resetPrefsBtn = opts.resetPrefsBtn || null;
@@ -88,18 +96,23 @@
 
       this.handleSoundToggle = this.handleSoundToggle.bind(this);
       this.handleAnimToggle = this.handleAnimToggle.bind(this);
+      this.handleContrastToggle = this.handleContrastToggle.bind(this);
       this.handleResetTutorial = this.handleResetTutorial.bind(this);
       this.handleResetPrefs = this.handleResetPrefs.bind(this);
     }
 
     init() {
       this.applyAnimations(this.prefs.animationsEnabled);
+      this.applyHighContrast(this.prefs.highContrastEnabled);
 
       if (this.soundToggleBtn) {
         this.soundToggleBtn.addEventListener("click", this.handleSoundToggle);
       }
       if (this.animToggleBtn) {
         this.animToggleBtn.addEventListener("click", this.handleAnimToggle);
+      }
+      if (this.contrastToggleBtn) {
+        this.contrastToggleBtn.addEventListener("click", this.handleContrastToggle);
       }
       if (this.resetTutorialBtn) {
         this.resetTutorialBtn.addEventListener("click", this.handleResetTutorial);
@@ -114,7 +127,7 @@
             kicker: "Preferences // Reset",
             title: "Reset Game Preferences?",
             message:
-              "Restore Sound Effects (On) and Animations (On)? Your saved statistics, unlocked levels, lore archive, achievements, daily streak, and tutorial completion will not be erased.",
+              "Restore Sound Effects (On), Animations (On), and High Contrast (Off)? Your saved statistics, unlocked levels, lore archive, achievements, daily streak, and tutorial completion will not be erased.",
             confirmLabel: "Reset Preferences",
             onConfirm: () => this.handleResetPrefs(),
           });
@@ -128,6 +141,10 @@
       return this.prefs.animationsEnabled;
     }
 
+    isHighContrastEnabled() {
+      return this.prefs.highContrastEnabled;
+    }
+
     isSoundEnabled() {
       return this.audio ? !this.audio.isMuted() : true;
     }
@@ -139,6 +156,12 @@
       }
       if (this.atmosphere && typeof this.atmosphere.setAnimationsEnabled === "function") {
         this.atmosphere.setAnimationsEnabled(allow);
+      }
+    }
+
+    applyHighContrast(enabled) {
+      if (document.body) {
+        document.body.classList.toggle("high-contrast", Boolean(enabled));
       }
     }
 
@@ -173,6 +196,22 @@
       this.setAnimationsEnabled(!this.prefs.animationsEnabled);
     }
 
+    setHighContrastEnabled(enabled) {
+      this.prefs.highContrastEnabled = Boolean(enabled);
+      saveSettings(this.prefs);
+      this.applyHighContrast(this.prefs.highContrastEnabled);
+      this.syncUI();
+      this.showFeedback(
+        this.prefs.highContrastEnabled
+          ? "High Contrast is on. Text, controls, and puzzle details are easier to distinguish."
+          : "High Contrast is off. The standard archive appearance is restored."
+      );
+    }
+
+    handleContrastToggle() {
+      this.setHighContrastEnabled(!this.prefs.highContrastEnabled);
+    }
+
     handleResetTutorial() {
       if (!this.tutorial || typeof this.tutorial.resetCompletion !== "function") return;
       this.tutorial.resetCompletion();
@@ -183,7 +222,9 @@
     handleResetPrefs() {
       clearSavedSettings();
       this.prefs.animationsEnabled = true;
+      this.prefs.highContrastEnabled = false;
       this.applyAnimations(true);
+      this.applyHighContrast(false);
 
       if (this.audio) {
         this.audio.setMuted(false);
@@ -193,7 +234,7 @@
       }
 
       this.syncUI();
-      this.showFeedback("Preferences restored to defaults (Sound On, Animations On).");
+      this.showFeedback("Preferences restored to defaults (Sound On, Animations On, High Contrast Off).");
     }
 
     syncUI() {
@@ -221,6 +262,19 @@
       }
       if (this.animStatusEl) {
         this.animStatusEl.textContent = animOn ? "On" : "Off";
+      }
+
+      const contrastOn = this.prefs.highContrastEnabled;
+      if (this.contrastToggleBtn) {
+        this.contrastToggleBtn.setAttribute("aria-checked", String(contrastOn));
+        this.contrastToggleBtn.setAttribute(
+          "aria-label",
+          contrastOn ? "High Contrast enabled. Activate to turn off." : "High Contrast disabled. Activate to enable."
+        );
+        this.contrastToggleBtn.classList.toggle("pref-switch--on", contrastOn);
+      }
+      if (this.contrastStatusEl) {
+        this.contrastStatusEl.textContent = contrastOn ? "On" : "Off";
       }
 
       const tutDone = Boolean(this.tutorial && this.tutorial.isCompleted());

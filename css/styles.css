@@ -3677,3 +3677,197 @@ body.no-animations .layer-archway {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* User-enabled high contrast: retain the archive palette while strengthening
+   text, interactive edges, puzzle marks, and achievement progress. */
+body.high-contrast {
+  --ink-primary: #fff8e9;
+  --ink-secondary: #e6d6ba;
+  --ink-muted: #c7b99f;
+  --brass-bright: #ffe6a3;
+  --brass-mid: #e4b85e;
+  --brass-dim: #b58a43;
+  --brass-glow: rgba(255, 215, 125, 0.48);
+  -webkit-font-smoothing: auto;
+}
+
+body.high-contrast .archive-header,
+body.high-contrast .settings-panel,
+body.high-contrast .achievements-panel,
+body.high-contrast .calendar-panel,
+body.high-contrast .daily-panel,
+body.high-contrast .levels-panel,
+body.high-contrast .lore-panel,
+body.high-contrast .puzzle-panel {
+  border-color: rgba(255, 230, 163, 0.82);
+}
+
+body.high-contrast .setting-row,
+body.high-contrast .badge-card,
+body.high-contrast .calendar-detail-card,
+body.high-contrast .calendar-day,
+body.high-contrast .summary-cell,
+body.high-contrast .puzzle-hud,
+body.high-contrast .puzzle-stats,
+body.high-contrast .puzzle-board {
+  border-color: rgba(230, 214, 186, 0.62);
+}
+
+body.high-contrast .setting-desc,
+body.high-contrast .badge-desc,
+body.high-contrast .badge-progress__label,
+body.high-contrast .archive-intro,
+body.high-contrast .lore-entry__body,
+body.high-contrast .puzzle-instructions,
+body.high-contrast .puzzle-hint,
+body.high-contrast .puzzle-hud-label,
+body.high-contrast .stat-label,
+body.high-contrast .calendar-month-count {
+  color: var(--ink-secondary);
+}
+
+body.high-contrast .btn-secondary,
+body.high-contrast .btn-hint,
+body.high-contrast .calendar-nav-btn,
+body.high-contrast .calendar-today-btn,
+body.high-contrast .setting-action-btn,
+body.high-contrast .pref-switch {
+  color: var(--ink-primary);
+  border-color: var(--brass-bright);
+  border-width: 2px;
+}
+
+body.high-contrast .btn-secondary:hover,
+body.high-contrast .btn-hint:hover:not(:disabled),
+body.high-contrast .calendar-nav-btn:hover,
+body.high-contrast .calendar-today-btn:hover {
+  color: #fff;
+  background: rgba(115, 82, 35, 0.62);
+}
+
+body.high-contrast .btn-primary-sm {
+  color: #100b05;
+  background: linear-gradient(180deg, #fff0c4 0%, #e4b85e 100%);
+  border: 2px solid #fff4d6;
+}
+
+body.high-contrast :is(button, a, input, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #fff8e9;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px #24190c;
+}
+
+body.high-contrast .pref-switch {
+  background: #100d09;
+}
+
+body.high-contrast .pref-switch--on {
+  background: #76551f;
+}
+
+body.high-contrast .pref-switch__thumb {
+  background: #fff8e9;
+}
+
+body.high-contrast .spool-btn {
+  border: 2px solid rgba(255, 230, 163, 0.68);
+}
+
+body.high-contrast .spool-btn:disabled {
+  border-color: #fff0c4;
+}
+
+body.high-contrast .spool-housing {
+  stroke: rgba(255, 230, 163, 0.76);
+  stroke-width: 2;
+}
+
+body.high-contrast .spool-tick {
+  stroke: rgba(230, 214, 186, 0.72);
+  stroke-width: 1.8;
+}
+
+body.high-contrast .spool-clasp__halo {
+  fill: rgba(255, 230, 163, 0.28);
+  stroke: rgba(255, 240, 196, 0.82);
+  stroke-width: 1.6;
+}
+
+body.high-contrast .spool-drum {
+  fill: #241a0e;
+  stroke: #e4b85e;
+  stroke-width: 2.8;
+}
+
+body.high-contrast .spool-groove,
+body.high-contrast .spool-spoke {
+  stroke: rgba(230, 184, 94, 0.82);
+  stroke-width: 1.8;
+}
+
+body.high-contrast .spool-thread {
+  stroke: #fff0c4;
+  stroke-width: 3.4;
+}
+
+body.high-contrast .spool-tip {
+  fill: #fff8e9;
+  stroke: #100b05;
+  stroke-width: 1.8;
+}
+
+body.high-contrast .spool-hub {
+  fill: #100b05;
+  stroke: #fff0c4;
+  stroke-width: 1.9;
+}
+
+body.high-contrast .spool-numeral {
+  fill: #fff8e9;
+}
+
+body.high-contrast .badge-card {
+  border-width: 2px;
+}
+
+body.high-contrast .badge-card--locked {
+  opacity: 1;
+  background: rgba(10, 8, 6, 0.94);
+  border: 2px dashed #c7b99f;
+}
+
+body.high-contrast .badge-card--locked .badge-medallion {
+  color: #e6d6ba;
+  border-color: #c7b99f;
+}
+
+body.high-contrast .badge-card--locked .badge-title,
+body.high-contrast .badge-card--locked .badge-desc,
+body.high-contrast .badge-card--locked .badge-status {
+  color: #fff8e9;
+}
+
+body.high-contrast .badge-card--locked .badge-status {
+  border-color: #c7b99f;
+  border-style: dashed;
+}
+
+body.high-contrast .badge-card:not(.badge-card--locked) {
+  border-color: #ffe6a3;
+  box-shadow: inset 0 0 0 1px rgba(255, 230, 163, 0.38);
+}
+
+body.high-contrast .badge-progress__meter {
+  height: 0.62rem;
+  border: 2px solid #e6d6ba;
+  background: #090705;
+}
+
+body.high-contrast .badge-progress__meter::-webkit-progress-bar {
+  background: #090705;
+}
+
+body.high-contrast .badge-progress__meter::-webkit-progress-value,
+body.high-contrast .badge-progress__meter::-moz-progress-bar {
+  background: #ffe6a3;
+}

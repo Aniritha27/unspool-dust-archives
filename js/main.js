@@ -1205,6 +1205,8 @@
         soundStatusEl: document.getElementById("setting-sound-status"),
         animToggleBtn: document.getElementById("setting-anim-toggle"),
         animStatusEl: document.getElementById("setting-anim-status"),
+        contrastToggleBtn: document.getElementById("setting-contrast-toggle"),
+        contrastStatusEl: document.getElementById("setting-contrast-status"),
         resetTutorialBtn: document.getElementById("setting-reset-tutorial-btn"),
         tutorialStatusEl: document.getElementById("setting-tutorial-status"),
         resetPrefsBtn: document.getElementById("setting-reset-prefs-btn"),

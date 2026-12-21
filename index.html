@@ -134,7 +134,7 @@
         </p>
         <h2 class="puzzle-title">Settings</h2>
         <p class="archive-intro">
-          Adjust sound, ambient motion, and tutorial preferences. Your saved statistics, unlocks, lore, and streaks remain protected.
+          Adjust sound, contrast, ambient motion, and tutorial preferences. Your saved statistics, unlocks, lore, and streaks remain protected.
         </p>
       </header>
 
@@ -181,6 +181,26 @@
 
         <div class="setting-row">
           <div class="setting-info">
+            <span class="setting-label">High Contrast</span>
+            <span class="setting-desc">Strengthen text, controls, puzzle outlines, achievement states, and progress indicators while keeping the archive's dark-brass palette.</span>
+          </div>
+          <div class="setting-control">
+            <span id="setting-contrast-status" class="setting-status" role="status" aria-live="polite">Off</span>
+            <button
+              id="setting-contrast-toggle"
+              class="pref-switch"
+              type="button"
+              role="switch"
+              aria-checked="false"
+              aria-label="High Contrast disabled. Activate to enable."
+            >
+              <span class="pref-switch__thumb" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
             <span class="setting-label">Tutorial Status</span>
             <span class="setting-desc">Reset tutorial completion so the menu prompts the guided walkthrough again.</span>
           </div>
@@ -195,7 +215,7 @@
         <div class="setting-row">
           <div class="setting-info">
             <span class="setting-label">Default Preferences</span>
-            <span class="setting-desc">Restore Sound (On) and Animations (On). Does not erase records or unlocks.</span>
+            <span class="setting-desc">Restore Sound (On), Animations (On), and High Contrast (Off). Does not erase records or unlocks.</span>
           </div>
           <div class="setting-control">
             <button id="setting-reset-prefs-btn" class="btn-secondary setting-action-btn" type="button">
