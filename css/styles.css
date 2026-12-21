@@ -1286,6 +1286,7 @@ body {
 }
 
 .setting-action-btn {
+  min-height: 44px;
   padding: 0.54rem 1.15rem;
   font-size: 0.62rem;
   letter-spacing: 0.16em;
@@ -1300,6 +1301,12 @@ body {
   flex: 0 1 280px;
   min-width: min(280px, 42%);
   gap: 0.85rem;
+}
+
+.setting-control--backup {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.55rem;
 }
 
 .setting-volume {
@@ -3550,6 +3557,14 @@ body.no-animations .layer-archway {
   .setting-control--volume {
     flex: 1 1 100%;
     min-width: 0;
+  }
+
+  .setting-control--backup {
+    justify-content: stretch;
+  }
+
+  .setting-control--backup .setting-action-btn {
+    flex: 1 1 100%;
   }
 
   .setting-volume {

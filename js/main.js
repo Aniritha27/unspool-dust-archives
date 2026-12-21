@@ -1286,6 +1286,9 @@
         resetTutorialBtn: document.getElementById("setting-reset-tutorial-btn"),
         tutorialStatusEl: document.getElementById("setting-tutorial-status"),
         resetPrefsBtn: document.getElementById("setting-reset-prefs-btn"),
+        exportBackupBtn: document.getElementById("setting-export-backup-btn"),
+        importBackupBtn: document.getElementById("setting-import-backup-btn"),
+        backupFileInput: document.getElementById("setting-backup-file"),
         feedbackEl: document.getElementById("settings-feedback"),
         confirmAction: showConfirmDialog,
       });

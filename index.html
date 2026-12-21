@@ -252,6 +252,22 @@
             </button>
           </div>
         </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Archive Backup</span>
+            <span class="setting-desc">Export your local progress and settings, or restore them from a backup file. Restoring replaces this browser's saved archive.</span>
+          </div>
+          <div class="setting-control setting-control--backup">
+            <button id="setting-export-backup-btn" class="btn-secondary setting-action-btn" type="button">
+              Export Backup
+            </button>
+            <button id="setting-import-backup-btn" class="btn-secondary setting-action-btn" type="button">
+              Restore Backup
+            </button>
+            <input id="setting-backup-file" class="sr-only" type="file" accept="application/json,.json" aria-label="Choose an Unspool Dust Archives backup file" tabindex="-1" />
+          </div>
+        </div>
       </div>
 
       <p id="settings-feedback" class="settings-feedback" role="status" aria-live="polite" hidden></p>
