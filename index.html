@@ -649,6 +649,9 @@
         <button id="reset-btn" class="btn-secondary" type="button">
           Reset Spools
         </button>
+        <button id="pause-btn" class="btn-secondary pause-trigger" type="button" aria-controls="pause-overlay" aria-expanded="false">
+          Pause
+        </button>
         <button id="stage-levels-btn" class="btn-secondary" type="button">
           Levels
         </button>
@@ -660,6 +663,30 @@
       <p id="puzzle-hint-bar" class="puzzle-hint">
         Tab to select · Enter / Space to turn · Esc for levels
       </p>
+    </div>
+
+    <div
+      id="pause-overlay"
+      class="pause-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pause-title"
+      aria-describedby="pause-description"
+      hidden
+    >
+      <div class="pause-card">
+        <p class="pause-code"><span class="rule-tick"></span> ARCHIVE G1156 // SUSPENDED <span class="rule-tick"></span></p>
+        <span class="pause-emblem" aria-hidden="true">Ⅱ</span>
+        <h2 id="pause-title" class="pause-title">The Archive Waits</h2>
+        <p id="pause-description" class="pause-description">
+          Your chamber is paused. The board, moves, and hints are held exactly where you left them.
+        </p>
+        <div class="pause-actions">
+          <button id="pause-resume-btn" class="btn-primary-sm" type="button">Resume</button>
+          <button id="pause-menu-btn" class="btn-secondary" type="button">Return to Main Menu</button>
+        </div>
+        <p class="pause-footnote">Press <kbd>Esc</kbd> to resume</p>
+      </div>
     </div>
   </section>
 
@@ -743,7 +770,7 @@
       </ul>
 
       <p class="controls-dialog__note">
-        Context for <kbd>Esc</kbd>: closes open panels first, exits Tutorial, returns Chamber &rarr; Levels, Daily Puzzle &rarr; Daily, and sub-screens &rarr; Main Menu. No single-letter hotkeys are bound.
+        Context for <kbd>Esc</kbd>: closes open panels first, resumes a paused chamber, exits Tutorial, returns Chamber &rarr; Levels, Daily Puzzle &rarr; Daily, and sub-screens &rarr; Main Menu. No single-letter hotkeys are bound.
       </p>
 
       <div class="controls-dialog__footer">

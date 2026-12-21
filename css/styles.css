@@ -3219,6 +3219,115 @@ body.no-animations .layer-archway {
   gap: 0.85rem;
 }
 
+.pause-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: clamp(1rem, 5vw, 3rem);
+  background:
+    radial-gradient(ellipse at center, rgba(33, 25, 16, 0.84) 0%, rgba(5, 4, 3, 0.96) 76%),
+    rgba(5, 4, 3, 0.92);
+  backdrop-filter: blur(12px);
+}
+
+.pause-overlay[hidden] {
+  display: none;
+}
+
+.pause-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(520px, 100%);
+  padding: clamp(1.5rem, 5vw, 2.8rem);
+  text-align: center;
+  background: linear-gradient(180deg, rgba(27, 21, 14, 0.98), rgba(11, 8, 6, 0.98));
+  border: 1px solid rgba(230, 201, 138, 0.62);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(230, 201, 138, 0.16);
+}
+
+.pause-card::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid rgba(197, 155, 87, 0.2);
+  pointer-events: none;
+}
+
+.pause-code {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.16em;
+  color: var(--brass-mid);
+}
+
+.pause-emblem {
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  margin: 1.3rem 0 0.85rem;
+  color: var(--brass-bright);
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  border: 1px solid rgba(230, 201, 138, 0.72);
+  transform: rotate(45deg);
+  box-shadow: 0 0 22px rgba(212, 169, 92, 0.2), inset 0 0 18px rgba(212, 169, 92, 0.1);
+}
+
+.pause-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 5vw, 2rem);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-primary);
+}
+
+.pause-description {
+  max-width: 34rem;
+  margin-top: 0.65rem;
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.pause-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 1.5rem;
+}
+
+.pause-actions button {
+  min-height: 2.8rem;
+}
+
+.pause-footnote {
+  margin-top: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  color: var(--ink-muted);
+}
+
+.pause-footnote kbd {
+  padding: 0.1rem 0.35rem;
+  color: var(--brass-bright);
+  border: 1px solid rgba(197, 155, 87, 0.45);
+}
+
 .puzzle-hint {
   margin-top: 0.85rem;
   font-family: var(--font-mono);
@@ -3383,6 +3492,22 @@ body.no-animations .layer-archway {
 
   .setting-control--theme {
     flex-wrap: wrap;
+  }
+
+  .pause-overlay {
+    padding: 1rem;
+  }
+
+  .pause-card {
+    padding: 1.6rem 1.1rem;
+  }
+
+  .pause-actions {
+    margin-top: 1.15rem;
+  }
+
+  .pause-actions button {
+    flex: 1 1 100%;
   }
 
   .setting-select {

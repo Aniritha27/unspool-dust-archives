@@ -252,6 +252,7 @@
       this.shareFallbackEl = options.shareFallbackEl || null;
       this.nextLevelBtn = options.nextLevelBtn || null;
       this.resetBtn = options.resetBtn;
+      this.pauseBtn = options.pauseBtn || null;
       this.playAgainBtn = options.playAgainBtn;
       this.audio = options.audio || null;
       this.onProgressChange = typeof options.onProgressChange === "function" ? options.onProgressChange : null;
@@ -272,6 +273,7 @@
       this.hintCycle = 0;
       this.activeHintSpoolIndex = null;
       this.solved = false;
+      this.paused = false;
       this.victoryResultsText = "";
 
       // Preserve existing global stats key and add separate progression record
@@ -399,6 +401,20 @@
       return this.activeMode;
     }
 
+    setPaused(paused) {
+      this.paused = Boolean(paused) && !this.solved;
+      if (this.panelEl) {
+        this.panelEl.inert = this.paused;
+        if (this.paused) {
+          this.panelEl.setAttribute("aria-hidden", "true");
+        } else {
+          this.panelEl.removeAttribute("aria-hidden");
+        }
+      }
+      this.updateUI();
+      return this.paused;
+    }
+
     buildVictoryResultsText() {
       const hintsUsed = Math.max(0, this.maxHints - this.hintsRemaining);
       const level = this.getCurrentLevel();
@@ -522,6 +538,11 @@
       this.hintCycle = 0;
       this.activeHintSpoolIndex = null;
       this.solved = false;
+      this.paused = false;
+      if (this.panelEl) {
+        this.panelEl.inert = false;
+        this.panelEl.removeAttribute("aria-hidden");
+      }
 
       this.renderBoard();
       this.renderBridge();
@@ -673,7 +694,7 @@
     }
 
     setLinkPreview(sourceIndex, active) {
-      if (this.solved) return;
+      if (this.solved || this.paused) return;
       const source = this.spools[sourceIndex];
       if (!source || source.links.length === 0) return;
 
@@ -854,7 +875,7 @@
     }
 
     rotateSpool(index) {
-      if (this.solved) return;
+      if (this.solved || this.paused) return;
       const primary = this.spools[index];
       if (!primary) return;
 
@@ -940,7 +961,7 @@
       }
       if (this.hintBtn) {
         const exhausted = this.hintsRemaining <= 0;
-        this.hintBtn.disabled = this.solved || exhausted;
+        this.hintBtn.disabled = this.solved || exhausted || this.paused;
         this.hintBtn.setAttribute(
           "aria-label",
           exhausted
@@ -962,7 +983,7 @@
         refs.card.classList.toggle("spool-slot--aligned", isAligned);
         refs.card.classList.toggle("spool-slot--hinted", isHinted);
         refs.btn.classList.toggle("spool-btn--aligned", isAligned);
-        refs.btn.disabled = this.solved;
+        refs.btn.disabled = this.solved || this.paused;
 
         const linkDesc =
           spool.links.length > 0
@@ -993,10 +1014,17 @@
           }
         });
       }
+
+      if (this.resetBtn) {
+        this.resetBtn.disabled = this.solved || this.paused;
+      }
+      if (this.pauseBtn) {
+        this.pauseBtn.disabled = this.solved || this.paused;
+      }
     }
 
     handleHint() {
-      if (this.solved) return;
+      if (this.solved || this.paused) return;
 
       if (this.hintsRemaining <= 0) {
         this.showHintMessage("", true);
@@ -1373,7 +1401,7 @@
     }
 
     handleReset() {
-      if (this.solved) return;
+      if (this.solved || this.paused) return;
       this.turns = 0;
       this.activeHintSpoolIndex = null;
       this.clearAllLinkPreviews();
@@ -1406,6 +1434,7 @@
     }
 
     handlePlayAgain() {
+      if (this.paused) return;
       if (this.activeMode === "tutorial" && this.activeTutorialChallenge) {
         this.loadCustomChallenge(this.activeTutorialChallenge, "tutorial");
         if (this.onRotate) {
@@ -1425,6 +1454,7 @@
     }
 
     handleNextLevel() {
+      if (this.paused) return;
       const nextLevel = LEVELS[this.currentLevelIndex + 1];
       if (!nextLevel || !this.isLevelUnlocked(nextLevel.id)) return;
       this.loadLevel(nextLevel.id, false);

@@ -722,6 +722,10 @@
     const levelsBackBtn = document.getElementById("levels-back-btn");
     const stageLevelsBtn = document.getElementById("stage-levels-btn");
     const backBtn = document.getElementById("back-btn");
+    const pauseBtn = document.getElementById("pause-btn");
+    const pauseOverlay = document.getElementById("pause-overlay");
+    const pauseResumeBtn = document.getElementById("pause-resume-btn");
+    const pauseMenuBtn = document.getElementById("pause-menu-btn");
     const victoryLoreNoteEl = document.getElementById("victory-lore-note");
     const toastRegionEl = document.getElementById("achievement-toast-region");
     const puzzleHintBarEl = document.getElementById("puzzle-hint-bar");
@@ -851,6 +855,7 @@
     let returnFocusAfterAchievements = menuAchievementsBtn || startBtn;
     let previousFocusBeforeControls = null;
     let previousFocusBeforeConfirm = null;
+    let focusBeforePause = null;
     let pendingConfirmCallback = null;
     let hasSyncedInitialLore = false;
 
@@ -1087,6 +1092,69 @@
       }
     }
 
+    function isPauseOpen() {
+      return Boolean(pauseOverlay && !pauseOverlay.hidden);
+    }
+
+    function pauseGame() {
+      if (!puzzle || !pauseOverlay || puzzle.solved || puzzle.paused) return;
+      focusBeforePause = document.activeElement;
+      if (!puzzle.setPaused(true)) return;
+      pauseOverlay.hidden = false;
+      if (pauseBtn) pauseBtn.setAttribute("aria-expanded", "true");
+      if (pauseResumeBtn) pauseResumeBtn.focus();
+    }
+
+    function resumeGame() {
+      if (!isPauseOpen()) return;
+      if (puzzle) puzzle.setPaused(false);
+      pauseOverlay.hidden = true;
+      if (pauseBtn) pauseBtn.setAttribute("aria-expanded", "false");
+
+      if (focusBeforePause && typeof focusBeforePause.focus === "function" && !focusBeforePause.disabled) {
+        focusBeforePause.focus();
+      } else if (pauseBtn && !pauseBtn.disabled) {
+        pauseBtn.focus();
+      } else if (puzzle) {
+        puzzle.focusFirstSpool();
+      }
+      focusBeforePause = null;
+    }
+
+    function returnToMainMenuFromPause() {
+      if (!puzzle) return;
+
+      const returnToMenu = () => {
+        if (pauseOverlay) pauseOverlay.hidden = true;
+        puzzle.setPaused(false);
+        if (pauseBtn) pauseBtn.setAttribute("aria-expanded", "false");
+        stopTutorialIfActive();
+        hideVictoryLoreNote();
+        focusBeforePause = null;
+        switchScreen(gameStage, menuScreen, () => {
+          if (startBtn) startBtn.focus();
+        });
+      };
+
+      const hintsUsed = Math.max(0, puzzle.maxHints - puzzle.hintsRemaining);
+      const hasUnsavedProgress = !puzzle.solved && puzzle.getActiveMode() !== "tutorial" &&
+        (puzzle.turns > 0 || hintsUsed > 0);
+      if (hasUnsavedProgress) {
+        const turnWord = puzzle.turns === 1 ? "turn" : "turns";
+        const hintWord = hintsUsed === 1 ? "hint" : "hints";
+        showConfirmDialog({
+          kicker: "Archive Chamber // Leave Attempt",
+          title: "Return to Main Menu?",
+          message: `This attempt has ${puzzle.turns} ${turnWord} and ${hintsUsed} ${hintWord} used. Returning to the menu will discard the current attempt.`,
+          confirmLabel: "Leave Attempt",
+          onConfirm: returnToMenu,
+        });
+        return;
+      }
+
+      returnToMenu();
+    }
+
     function startTutorial(fromScreen, returnFocusEl) {
       if (!tutorial || !puzzle) return;
       if (audio && !audio.isMuted()) {
@@ -1264,6 +1332,7 @@
         shareFallbackEl: document.getElementById("victory-share-fallback"),
         nextLevelBtn: document.getElementById("next-level-btn"),
         resetBtn: document.getElementById("reset-btn"),
+        pauseBtn,
         playAgainBtn: document.getElementById("play-again-btn"),
         audio,
         confirmAction: showConfirmDialog,
@@ -1407,6 +1476,16 @@
 
     if (dailyCalendarBtn) {
       dailyCalendarBtn.addEventListener("click", openDailyCalendar);
+    }
+
+    if (pauseBtn) {
+      pauseBtn.addEventListener("click", pauseGame);
+    }
+    if (pauseResumeBtn) {
+      pauseResumeBtn.addEventListener("click", resumeGame);
+    }
+    if (pauseMenuBtn) {
+      pauseMenuBtn.addEventListener("click", returnToMainMenuFromPause);
     }
 
     if (calendarPrevBtn) {
@@ -1570,6 +1649,24 @@
         return;
       }
 
+      if (event.key === "Tab" && isPauseOpen() && pauseOverlay) {
+        const focusables = pauseOverlay.querySelectorAll(
+          'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+        return;
+      }
+
       // Keep Tab focus trapped inside the Controls dialog while open
       if (event.key === "Tab" && isControlsOpen() && controlsModal) {
         const focusables = controlsModal.querySelectorAll(
@@ -1598,6 +1695,11 @@
 
       if (isControlsOpen()) {
         closeControlsPanel();
+        return;
+      }
+
+      if (isPauseOpen()) {
+        resumeGame();
         return;
       }
 
