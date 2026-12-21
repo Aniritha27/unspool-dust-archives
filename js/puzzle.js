@@ -246,6 +246,10 @@
       this.summaryBestEl = options.summaryBestEl || null;
       this.summaryBestSubEl = options.summaryBestSubEl || null;
       this.victoryUnlockNoteEl = options.victoryUnlockNoteEl || null;
+      this.shareResultsBtn = options.shareResultsBtn || null;
+      this.copyResultsBtn = options.copyResultsBtn || null;
+      this.shareStatusEl = options.shareStatusEl || null;
+      this.shareFallbackEl = options.shareFallbackEl || null;
       this.nextLevelBtn = options.nextLevelBtn || null;
       this.resetBtn = options.resetBtn;
       this.playAgainBtn = options.playAgainBtn;
@@ -268,6 +272,7 @@
       this.hintCycle = 0;
       this.activeHintSpoolIndex = null;
       this.solved = false;
+      this.victoryResultsText = "";
 
       // Preserve existing global stats key and add separate progression record
       this.stats = loadStats();
@@ -277,6 +282,8 @@
       this.handlePlayAgain = this.handlePlayAgain.bind(this);
       this.handleNextLevel = this.handleNextLevel.bind(this);
       this.handleHint = this.handleHint.bind(this);
+      this.handleShareResults = this.handleShareResults.bind(this);
+      this.handleCopyResults = this.handleCopyResults.bind(this);
     }
 
     init() {
@@ -311,6 +318,12 @@
       }
       if (this.nextLevelBtn) {
         this.nextLevelBtn.addEventListener("click", this.handleNextLevel);
+      }
+      if (this.shareResultsBtn) {
+        this.shareResultsBtn.addEventListener("click", this.handleShareResults);
+      }
+      if (this.copyResultsBtn) {
+        this.copyResultsBtn.addEventListener("click", this.handleCopyResults);
       }
 
       this.loadLevel("beginner", false);
@@ -386,6 +399,96 @@
       return this.activeMode;
     }
 
+    buildVictoryResultsText() {
+      const hintsUsed = Math.max(0, this.maxHints - this.hintsRemaining);
+      const level = this.getCurrentLevel();
+      const puzzleLabel = this.activeMode === "daily" && this.activeDaily
+        ? `Daily Challenge #${this.activeDaily.challengeNumber} (${this.activeDaily.dateKey})`
+        : `Campaign Level: ${level.indexLabel} — ${level.name}`;
+
+      return [
+        "Unspool Dust Archives — Puzzle Results",
+        puzzleLabel,
+        "Result: Completed",
+        `Turns taken: ${this.turns}`,
+        `Hints used: ${hintsUsed} of ${this.maxHints}`,
+      ].join("\n");
+    }
+
+    setShareFeedback(message, isError) {
+      if (!this.shareStatusEl) return;
+      this.shareStatusEl.textContent = message;
+      this.shareStatusEl.classList.toggle("victory-share-status--error", Boolean(isError));
+      this.shareStatusEl.hidden = !message;
+    }
+
+    async copyVictoryResults() {
+      if (!this.victoryResultsText) return false;
+
+      try {
+        if (window.navigator.clipboard && typeof window.navigator.clipboard.writeText === "function") {
+          await window.navigator.clipboard.writeText(this.victoryResultsText);
+          return true;
+        }
+      } catch (_) {
+        // Continue with the legacy clipboard API for non-secure or restricted contexts.
+      }
+
+      try {
+        const temporaryInput = document.createElement("textarea");
+        temporaryInput.value = this.victoryResultsText;
+        temporaryInput.setAttribute("readonly", "");
+        temporaryInput.style.position = "fixed";
+        temporaryInput.style.left = "-9999px";
+        document.body.appendChild(temporaryInput);
+        temporaryInput.select();
+        const copied = typeof document.execCommand === "function" && document.execCommand("copy");
+        document.body.removeChild(temporaryInput);
+        if (copied) return true;
+      } catch (_) {
+        // Show a selectable text field below when neither clipboard method is available.
+      }
+
+      if (this.shareFallbackEl) {
+        this.shareFallbackEl.value = this.victoryResultsText;
+        this.shareFallbackEl.hidden = false;
+        this.shareFallbackEl.focus();
+        this.shareFallbackEl.select();
+      }
+      this.setShareFeedback("Copy unavailable. Select the results below and copy them manually.", true);
+      return false;
+    }
+
+    async handleCopyResults() {
+      const copied = await this.copyVictoryResults();
+      if (copied) {
+        if (this.shareFallbackEl) this.shareFallbackEl.hidden = true;
+        this.setShareFeedback("Results copied to clipboard.", false);
+      }
+    }
+
+    async handleShareResults() {
+      if (!this.victoryResultsText) return;
+      if (typeof window.navigator.share === "function") {
+        try {
+          await window.navigator.share({
+            title: "Unspool Dust Archives — Puzzle Results",
+            text: this.victoryResultsText,
+          });
+          this.setShareFeedback("Results ready to share.", false);
+          return;
+        } catch (error) {
+          if (error && error.name === "AbortError") return;
+        }
+      }
+
+      const copied = await this.copyVictoryResults();
+      if (copied) {
+        if (this.shareFallbackEl) this.shareFallbackEl.hidden = true;
+        this.setShareFeedback("Sharing is unavailable; results copied to clipboard.", false);
+      }
+    }
+
     updateLevelHeader(level) {
       if (this.levelCodeEl) {
         this.levelCodeEl.textContent = level.code;
@@ -432,6 +535,18 @@
       if (this.victoryEl) {
         this.victoryEl.hidden = true;
         this.victoryEl.classList.remove("puzzle-victory--visible");
+      }
+      this.victoryResultsText = "";
+      if (this.shareResultsBtn) this.shareResultsBtn.hidden = true;
+      if (this.copyResultsBtn) this.copyResultsBtn.hidden = true;
+      if (this.shareStatusEl) {
+        this.shareStatusEl.hidden = true;
+        this.shareStatusEl.textContent = "";
+        this.shareStatusEl.classList.remove("victory-share-status--error");
+      }
+      if (this.shareFallbackEl) {
+        this.shareFallbackEl.hidden = true;
+        this.shareFallbackEl.value = "";
       }
       if (this.victorySummaryEl) {
         this.victorySummaryEl.hidden = true;
@@ -1031,6 +1146,9 @@
       }
 
       if (this.activeMode === "daily" && this.activeDaily) {
+        this.victoryResultsText = this.buildVictoryResultsText();
+        if (this.shareResultsBtn) this.shareResultsBtn.hidden = false;
+        if (this.copyResultsBtn) this.copyResultsBtn.hidden = false;
         if (this.victorySummaryEl) {
           this.victorySummaryEl.hidden = true;
         }
@@ -1109,6 +1227,9 @@
 
       const level = this.getCurrentLevel();
       const hintsUsed = Math.max(0, this.maxHints - this.hintsRemaining);
+      this.victoryResultsText = this.buildVictoryResultsText();
+      if (this.shareResultsBtn) this.shareResultsBtn.hidden = false;
+      if (this.copyResultsBtn) this.copyResultsBtn.hidden = false;
       const isNewGlobalBest = this.stats.bestTurns === null || this.turns < this.stats.bestTurns;
       if (isNewGlobalBest) {
         this.stats.bestTurns = this.turns;

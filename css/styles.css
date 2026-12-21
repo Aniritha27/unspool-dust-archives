@@ -3068,6 +3068,37 @@ body.no-animations .layer-archway {
   display: none;
 }
 
+.victory-share-status {
+  margin: 0.1rem 0 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  color: var(--brass-bright);
+}
+
+.victory-share-status--error {
+  color: var(--ink-secondary);
+}
+
+.victory-share-status[hidden],
+.victory-share-fallback[hidden] {
+  display: none;
+}
+
+.victory-share-fallback {
+  width: min(100%, 34rem);
+  min-height: 6.5rem;
+  margin: 0.15rem 0 0.3rem;
+  padding: 0.6rem;
+  resize: vertical;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: var(--ink-primary);
+  background: rgba(8, 6, 4, 0.78);
+  border: 1px solid rgba(197, 155, 87, 0.36);
+}
+
 .victory-actions {
   display: flex;
   flex-wrap: wrap;
