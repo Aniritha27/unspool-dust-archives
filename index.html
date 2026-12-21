@@ -615,6 +615,35 @@
     </div>
   </div>
 
+  <!-- Reusable Safe Confirmation Dialog -->
+  <div
+    id="confirm-modal"
+    class="modal-backdrop modal-backdrop--confirm"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="confirm-modal-title"
+    aria-describedby="confirm-modal-desc"
+    hidden
+  >
+    <div class="confirm-dialog">
+      <header class="confirm-dialog__header">
+        <p id="confirm-modal-kicker" class="controls-dialog__kicker">Archive G1156 // Confirm</p>
+        <h2 id="confirm-modal-title" class="confirm-dialog__title">Confirm Action</h2>
+      </header>
+      <p id="confirm-modal-desc" class="confirm-dialog__desc">
+        Are you sure you want to proceed?
+      </p>
+      <div class="confirm-dialog__actions">
+        <button id="confirm-cancel-btn" class="btn-secondary" type="button">
+          Cancel
+        </button>
+        <button id="confirm-ok-btn" class="btn-confirm" type="button">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Achievement Unlock Toast Notifications -->
   <div id="achievement-toast-region" class="toast-region" aria-live="polite" aria-atomic="false"></div>
 

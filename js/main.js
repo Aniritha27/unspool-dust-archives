@@ -525,6 +525,12 @@
     const controlsModal = document.getElementById("controls-modal");
     const controlsCloseBtn = document.getElementById("controls-close-btn");
     const controlsDoneBtn = document.getElementById("controls-done-btn");
+    const confirmModal = document.getElementById("confirm-modal");
+    const confirmKickerEl = document.getElementById("confirm-modal-kicker");
+    const confirmTitleEl = document.getElementById("confirm-modal-title");
+    const confirmDescEl = document.getElementById("confirm-modal-desc");
+    const confirmCancelBtn = document.getElementById("confirm-cancel-btn");
+    const confirmOkBtn = document.getElementById("confirm-ok-btn");
 
     const dailyRefs = {
       menuBtnEl: menuDailyBtn,
@@ -601,7 +607,82 @@
     let previousScreenBeforeAchievements = menuScreen;
     let returnFocusAfterAchievements = menuAchievementsBtn || startBtn;
     let previousFocusBeforeControls = null;
+    let previousFocusBeforeConfirm = null;
+    let pendingConfirmCallback = null;
     let hasSyncedInitialLore = false;
+
+    function isConfirmOpen() {
+      return Boolean(confirmModal && !confirmModal.hidden);
+    }
+
+    function showConfirmDialog(options) {
+      const opts = options || {};
+      if (!confirmModal) {
+        if (typeof opts.onConfirm === "function") opts.onConfirm();
+        return;
+      }
+
+      previousFocusBeforeConfirm =
+        document.activeElement && typeof document.activeElement.focus === "function"
+          ? document.activeElement
+          : null;
+      pendingConfirmCallback = typeof opts.onConfirm === "function" ? opts.onConfirm : null;
+
+      if (confirmKickerEl) {
+        confirmKickerEl.textContent = opts.kicker || "Archive G1156 // Confirm";
+      }
+      if (confirmTitleEl) {
+        confirmTitleEl.textContent = opts.title || "Confirm Action";
+      }
+      if (confirmDescEl) {
+        confirmDescEl.textContent = opts.message || "Are you sure you want to proceed?";
+      }
+      if (confirmOkBtn) {
+        confirmOkBtn.textContent = opts.confirmLabel || "Confirm";
+      }
+
+      confirmModal.hidden = false;
+      // Default focus to Cancel for safe confirmation ergonomics
+      if (confirmCancelBtn) {
+        confirmCancelBtn.focus();
+      }
+    }
+
+    function closeConfirmDialog(executeConfirm) {
+      if (!confirmModal || !isConfirmOpen()) return;
+
+      const callback = executeConfirm ? pendingConfirmCallback : null;
+      const returnFocus = previousFocusBeforeConfirm;
+      pendingConfirmCallback = null;
+      previousFocusBeforeConfirm = null;
+      confirmModal.hidden = true;
+
+      if (callback) {
+        callback();
+      } else if (returnFocus && typeof returnFocus.focus === "function") {
+        returnFocus.focus();
+      }
+    }
+
+    function confirmLeaveActivePuzzle(onProceed) {
+      if (
+        puzzle &&
+        !puzzle.solved &&
+        puzzle.turns > 0 &&
+        puzzle.getActiveMode() !== "tutorial"
+      ) {
+        const turnWord = puzzle.turns === 1 ? "turn" : "turns";
+        showConfirmDialog({
+          kicker: "Archive Chamber // Leave Attempt",
+          title: "Leave Current Attempt?",
+          message: `You have made ${puzzle.turns} ${turnWord} in this chamber. Leaving now will discard your current attempt so a new attempt will start when you return.`,
+          confirmLabel: "Leave Chamber",
+          onConfirm: onProceed,
+        });
+        return;
+      }
+      onProceed();
+    }
 
     function isControlsOpen() {
       return Boolean(controlsModal && !controlsModal.hidden);
@@ -832,6 +913,7 @@
         tutorialStatusEl: document.getElementById("setting-tutorial-status"),
         resetPrefsBtn: document.getElementById("setting-reset-prefs-btn"),
         feedbackEl: document.getElementById("settings-feedback"),
+        confirmAction: showConfirmDialog,
       });
       settings.init();
       window.archiveSettings = settings;
@@ -871,6 +953,7 @@
         resetBtn: document.getElementById("reset-btn"),
         playAgainBtn: document.getElementById("play-again-btn"),
         audio,
+        confirmAction: showConfirmDialog,
         onProgressChange: (_stats, progress) => {
           renderLevelSelect(puzzle, levelRefs, openLevel);
           if (lore) {
@@ -1059,20 +1142,38 @@
 
     if (stageLevelsBtn) {
       stageLevelsBtn.addEventListener("click", () => {
-        stopTutorialIfActive();
-        hideVictoryLoreNote();
-        renderLevelSelect(puzzle, levelRefs, openLevel);
-        switchScreen(gameStage, levelSelectScreen, focusFirstUnlockedLevel);
+        confirmLeaveActivePuzzle(() => {
+          stopTutorialIfActive();
+          hideVictoryLoreNote();
+          renderLevelSelect(puzzle, levelRefs, openLevel);
+          switchScreen(gameStage, levelSelectScreen, focusFirstUnlockedLevel);
+        });
       });
     }
 
     if (backBtn) {
       backBtn.addEventListener("click", () => {
-        stopTutorialIfActive();
-        hideVictoryLoreNote();
-        switchScreen(gameStage, menuScreen, () => {
-          if (startBtn) startBtn.focus();
+        confirmLeaveActivePuzzle(() => {
+          stopTutorialIfActive();
+          hideVictoryLoreNote();
+          switchScreen(gameStage, menuScreen, () => {
+            if (startBtn) startBtn.focus();
+          });
         });
+      });
+    }
+
+    if (confirmCancelBtn) {
+      confirmCancelBtn.addEventListener("click", () => closeConfirmDialog(false));
+    }
+    if (confirmOkBtn) {
+      confirmOkBtn.addEventListener("click", () => closeConfirmDialog(true));
+    }
+    if (confirmModal) {
+      confirmModal.addEventListener("click", (event) => {
+        if (event.target === confirmModal) {
+          closeConfirmDialog(false);
+        }
       });
     }
 
@@ -1094,6 +1195,25 @@
     }
 
     document.addEventListener("keydown", (event) => {
+      // Highest priority: trap Tab focus inside the Confirmation dialog while open
+      if (event.key === "Tab" && isConfirmOpen() && confirmModal) {
+        const focusables = confirmModal.querySelectorAll(
+          'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+        return;
+      }
+
       // Keep Tab focus trapped inside the Controls dialog while open
       if (event.key === "Tab" && isControlsOpen() && controlsModal) {
         const focusables = controlsModal.querySelectorAll(
@@ -1115,6 +1235,11 @@
 
       if (event.key !== "Escape") return;
 
+      if (isConfirmOpen()) {
+        closeConfirmDialog(false);
+        return;
+      }
+
       if (isControlsOpen()) {
         closeControlsPanel();
         return;
@@ -1130,17 +1255,22 @@
       } else if (archiveScreen && !archiveScreen.hidden) {
         closeArchive();
       } else if (gameStage && !gameStage.hidden) {
-        hideVictoryLoreNote();
         if (tutorial && tutorial.isActive()) {
+          hideVictoryLoreNote();
           tutorial.handleSkip();
-        } else if (puzzle && puzzle.getActiveMode() === "daily" && daily) {
-          renderDailyScreen(daily, dailyRefs);
-          switchScreen(gameStage, dailyScreen, () => {
-            if (dailyPlayBtn) dailyPlayBtn.focus();
-          });
         } else {
-          renderLevelSelect(puzzle, levelRefs, openLevel);
-          switchScreen(gameStage, levelSelectScreen, focusFirstUnlockedLevel);
+          confirmLeaveActivePuzzle(() => {
+            hideVictoryLoreNote();
+            if (puzzle && puzzle.getActiveMode() === "daily" && daily) {
+              renderDailyScreen(daily, dailyRefs);
+              switchScreen(gameStage, dailyScreen, () => {
+                if (dailyPlayBtn) dailyPlayBtn.focus();
+              });
+            } else {
+              renderLevelSelect(puzzle, levelRefs, openLevel);
+              switchScreen(gameStage, levelSelectScreen, focusFirstUnlockedLevel);
+            }
+          });
         }
       } else if (dailyScreen && !dailyScreen.hidden) {
         if (daily) renderDailyScreen(daily, dailyRefs);

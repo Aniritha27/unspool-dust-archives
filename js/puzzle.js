@@ -246,6 +246,7 @@
       this.onDailySolved = typeof options.onDailySolved === "function" ? options.onDailySolved : null;
       this.onTutorialSolved = typeof options.onTutorialSolved === "function" ? options.onTutorialSolved : null;
       this.onRotate = typeof options.onRotate === "function" ? options.onRotate : null;
+      this.confirmAction = typeof options.confirmAction === "function" ? options.confirmAction : null;
 
       this.currentLevelIndex = 0;
       this.activeMode = "campaign";
@@ -277,7 +278,25 @@
         this.hintBtn.addEventListener("click", this.handleHint);
       }
       if (this.resetBtn) {
-        this.resetBtn.addEventListener("click", this.handleReset);
+        this.resetBtn.addEventListener("click", () => {
+          if (this.solved) return;
+          if (!this.confirmAction) {
+            this.handleReset();
+            return;
+          }
+          const turnWord = this.turns === 1 ? "turn" : "turns";
+          const message =
+            this.turns > 0
+              ? `You have made ${this.turns} ${turnWord} in this attempt. Resetting will return all spools to their starting positions and clear your turn counter. Spent hints will stay used.`
+              : "Return all spools to their starting positions? Spent hints will stay used.";
+          this.confirmAction({
+            kicker: "Archive Chamber // Reset",
+            title: "Reset Current Puzzle?",
+            message,
+            confirmLabel: "Reset Spools",
+            onConfirm: () => this.handleReset(),
+          });
+        });
       }
       if (this.playAgainBtn) {
         this.playAgainBtn.addEventListener("click", this.handlePlayAgain);

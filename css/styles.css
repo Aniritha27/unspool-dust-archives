@@ -749,6 +749,87 @@ body {
 }
 
 /* ==========================================================================
+   Reusable Safe Confirmation Dialog
+   ========================================================================== */
+
+.modal-backdrop--confirm {
+  z-index: 50;
+}
+
+.confirm-dialog {
+  position: relative;
+  width: min(440px, 100%);
+  padding: 1.55rem 1.65rem 1.4rem;
+  background: linear-gradient(180deg, rgba(28, 20, 13, 0.97) 0%, rgba(12, 9, 6, 0.99) 100%);
+  border: 1px solid rgba(230, 201, 138, 0.56);
+  box-shadow:
+    0 28px 72px rgba(0, 0, 0, 0.88),
+    0 0 32px rgba(212, 169, 92, 0.16),
+    inset 0 1px 0 rgba(255, 240, 206, 0.16);
+}
+
+.confirm-dialog::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(197, 155, 87, 0.12);
+  pointer-events: none;
+}
+
+.confirm-dialog__header {
+  margin-bottom: 0.65rem;
+}
+
+.confirm-dialog__title {
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-primary);
+}
+
+.confirm-dialog__desc {
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  line-height: 1.52;
+  color: var(--ink-secondary);
+  margin-bottom: 1.35rem;
+}
+
+.confirm-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.7rem;
+}
+
+.btn-confirm {
+  padding: 0.68rem 1.5rem;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #161009;
+  background: linear-gradient(180deg, #ecd39b 0%, #c59b57 100%);
+  border: 1px solid #f5e2b6;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.btn-confirm:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 0 18px rgba(230, 201, 138, 0.42);
+}
+
+.btn-confirm:focus-visible {
+  outline: 2px solid var(--brass-bright);
+  outline-offset: 4px;
+}
+
+/* ==========================================================================
    Footer & Placeholder Stage
    ========================================================================== */
 
@@ -2758,6 +2839,19 @@ body.no-animations .layer-archway {
 
   .shortcut-keys {
     justify-content: flex-start;
+  }
+
+  .confirm-dialog {
+    padding: 1.3rem 1.15rem 1.15rem;
+  }
+
+  .confirm-dialog__actions {
+    justify-content: stretch;
+  }
+
+  .confirm-dialog__actions .btn-secondary,
+  .confirm-dialog__actions .btn-confirm {
+    flex: 1 1 auto;
   }
 
   .levels-panel {

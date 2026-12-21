@@ -81,6 +81,7 @@
       this.tutorialStatusEl = opts.tutorialStatusEl || null;
       this.resetPrefsBtn = opts.resetPrefsBtn || null;
       this.feedbackEl = opts.feedbackEl || null;
+      this.confirmAction = typeof opts.confirmAction === "function" ? opts.confirmAction : null;
 
       this.prefs = loadSettings();
       this.feedbackTimer = null;
@@ -104,7 +105,20 @@
         this.resetTutorialBtn.addEventListener("click", this.handleResetTutorial);
       }
       if (this.resetPrefsBtn) {
-        this.resetPrefsBtn.addEventListener("click", this.handleResetPrefs);
+        this.resetPrefsBtn.addEventListener("click", () => {
+          if (!this.confirmAction) {
+            this.handleResetPrefs();
+            return;
+          }
+          this.confirmAction({
+            kicker: "Preferences // Reset",
+            title: "Reset Game Preferences?",
+            message:
+              "Restore Sound Effects (On) and Animations (On)? Your saved statistics, unlocked levels, lore archive, achievements, daily streak, and tutorial completion will not be erased.",
+            confirmLabel: "Reset Preferences",
+            onConfirm: () => this.handleResetPrefs(),
+          });
+        });
       }
 
       this.syncUI();
