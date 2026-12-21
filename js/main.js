@@ -1336,6 +1336,7 @@
         shareStatusEl: document.getElementById("victory-share-status"),
         shareFallbackEl: document.getElementById("victory-share-fallback"),
         nextLevelBtn: document.getElementById("next-level-btn"),
+        undoBtn: document.getElementById("undo-btn"),
         resetBtn: document.getElementById("reset-btn"),
         pauseBtn,
         playAgainBtn: document.getElementById("play-again-btn"),

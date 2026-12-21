@@ -253,6 +253,7 @@
       this.shareFallbackEl = options.shareFallbackEl || null;
       this.nextLevelBtn = options.nextLevelBtn || null;
       this.resetBtn = options.resetBtn;
+      this.undoBtn = options.undoBtn || null;
       this.pauseBtn = options.pauseBtn || null;
       this.playAgainBtn = options.playAgainBtn;
       this.audio = options.audio || null;
@@ -270,6 +271,7 @@
       this.maxHints = MAX_HINTS;
       this.spools = [];
       this.spoolElements = [];
+      this.undoHistory = [];
       this.turns = 0;
       this.hintsRemaining = MAX_HINTS;
       this.hintCycle = 0;
@@ -283,6 +285,7 @@
       this.progress = loadProgress();
 
       this.handleReset = this.handleReset.bind(this);
+      this.handleUndo = this.handleUndo.bind(this);
       this.handlePlayAgain = this.handlePlayAgain.bind(this);
       this.handleNextLevel = this.handleNextLevel.bind(this);
       this.handleHint = this.handleHint.bind(this);
@@ -316,6 +319,9 @@
             onConfirm: () => this.handleReset(),
           });
         });
+      }
+      if (this.undoBtn) {
+        this.undoBtn.addEventListener("click", this.handleUndo);
       }
       if (this.playAgainBtn) {
         this.playAgainBtn.addEventListener("click", this.handlePlayAgain);
@@ -452,6 +458,10 @@
           current: spool.current,
           links: [...spool.links],
         })),
+        undoHistory: this.undoHistory.map((entry) => ({
+          turns: entry.turns,
+          positions: [...entry.positions],
+        })),
         turns: this.turns,
         hintsRemaining: this.hintsRemaining,
         hintsUsed: Math.max(0, this.maxHints - this.hintsRemaining),
@@ -503,7 +513,15 @@
           (Number.isInteger(savedGame.activeHintSpoolIndex) &&
             savedGame.activeHintSpoolIndex >= 0 && savedGame.activeHintSpoolIndex < savedGame.spools.length));
 
-      if (!validCommon) {
+      const validUndoHistory = !Array.isArray(savedGame && savedGame.undoHistory) ||
+        (validSpools && savedGame.undoHistory.every((entry) =>
+          entry && typeof entry === "object" &&
+          isNonNegativeInt(entry.turns) && entry.turns < savedGame.turns &&
+          Array.isArray(entry.positions) && entry.positions.length === savedGame.spools.length &&
+          entry.positions.every((position) => Number.isInteger(position) && position >= 0 && position < 4)
+        ));
+
+      if (!validCommon || !validUndoHistory) {
         this.clearSavedGame();
         return false;
       }
@@ -565,6 +583,9 @@
         if (refs && refs.rotor) refs.rotor.style.transform = `rotate(${spool.visualDeg}deg)`;
       });
       this.turns = savedGame.turns;
+      this.undoHistory = Array.isArray(savedGame.undoHistory)
+        ? savedGame.undoHistory.map((entry) => ({ turns: entry.turns, positions: [...entry.positions] }))
+        : [];
       this.hintsRemaining = savedGame.hintsRemaining;
       this.hintCycle = savedGame.hintCycle;
       this.activeHintSpoolIndex = savedGame.activeHintSpoolIndex;
@@ -716,6 +737,7 @@
       this.hintCycle = 0;
       this.activeHintSpoolIndex = null;
       this.solved = false;
+      this.undoHistory = [];
       this.paused = false;
       if (this.panelEl) {
         this.panelEl.inert = false;
@@ -1057,6 +1079,10 @@
       const primary = this.spools[index];
       if (!primary) return;
 
+      this.undoHistory.push({
+        turns: this.turns,
+        positions: this.spools.map((spool) => spool.current),
+      });
       const affectedIndices = [index, ...primary.links.filter((i) => i !== index && this.spools[i])];
       let anyNewlyAligned = false;
 
@@ -1200,6 +1226,13 @@
       if (this.pauseBtn) {
         this.pauseBtn.disabled = this.solved || this.paused;
       }
+      if (this.undoBtn) {
+        this.undoBtn.disabled = this.solved || this.paused || this.undoHistory.length === 0;
+        this.undoBtn.setAttribute(
+          "aria-label",
+          this.undoHistory.length > 0 ? "Undo last move" : "Undo last move (no moves to undo)"
+        );
+      }
     }
 
     handleHint() {
@@ -1310,8 +1343,10 @@
 
     handleSolved() {
       this.activeHintSpoolIndex = null;
+      this.undoHistory = [];
       this.clearAllLinkPreviews();
       this.clearHintPanel();
+      this.updateUI();
 
       if (this.activeMode !== "tutorial") {
         this.clearSavedGame();
@@ -1587,6 +1622,7 @@
     handleReset() {
       if (this.solved || this.paused) return;
       this.turns = 0;
+      this.undoHistory = [];
       this.activeHintSpoolIndex = null;
       this.clearAllLinkPreviews();
 
@@ -1616,6 +1652,38 @@
       this.saveCurrentGame();
       this.announce("Spools reset to starting tension.");
       this.focusFirstSpool();
+    }
+
+    handleUndo() {
+      if (this.solved || this.paused || this.undoHistory.length === 0) return;
+
+      const previousState = this.undoHistory.pop();
+      this.clearAllLinkPreviews();
+      this.spools.forEach((spool, index) => {
+        spool.current = previousState.positions[index];
+        spool.visualDeg = spool.current * STEP_DEG;
+        const refs = this.spoolElements[index];
+        if (refs && refs.rotor) {
+          refs.rotor.style.transform = `rotate(${spool.visualDeg}deg)`;
+        }
+      });
+      this.turns = previousState.turns;
+      this.updateUI();
+      this.saveCurrentGame();
+
+      if (this.onRotate) {
+        this.onRotate({
+          index: -1,
+          affectedIndices: this.spools.map((_, index) => index),
+          mode: this.activeMode,
+          solved: false,
+          turns: this.turns,
+          undo: true,
+        });
+      }
+
+      this.announce(`Last move undone. ${this.turns} ${this.turns === 1 ? "move" : "moves"} remain.`);
+      if (this.undoBtn && !this.undoBtn.disabled) this.undoBtn.focus();
     }
 
     handlePlayAgain() {
