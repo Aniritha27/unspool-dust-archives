@@ -85,6 +85,8 @@
 
       this.soundToggleBtn = opts.soundToggleBtn || null;
       this.soundStatusEl = opts.soundStatusEl || null;
+      this.volumeRangeEl = opts.volumeRangeEl || null;
+      this.volumeValueEl = opts.volumeValueEl || null;
       this.animToggleBtn = opts.animToggleBtn || null;
       this.animStatusEl = opts.animStatusEl || null;
       this.contrastToggleBtn = opts.contrastToggleBtn || null;
@@ -102,6 +104,7 @@
       this.feedbackTimer = null;
 
       this.handleSoundToggle = this.handleSoundToggle.bind(this);
+      this.handleVolumeInput = this.handleVolumeInput.bind(this);
       this.handleAnimToggle = this.handleAnimToggle.bind(this);
       this.handleContrastToggle = this.handleContrastToggle.bind(this);
       this.handleBoardThemeChange = this.handleBoardThemeChange.bind(this);
@@ -116,6 +119,9 @@
 
       if (this.soundToggleBtn) {
         this.soundToggleBtn.addEventListener("click", this.handleSoundToggle);
+      }
+      if (this.volumeRangeEl) {
+        this.volumeRangeEl.addEventListener("input", this.handleVolumeInput);
       }
       if (this.animToggleBtn) {
         this.animToggleBtn.addEventListener("click", this.handleAnimToggle);
@@ -139,7 +145,7 @@
             kicker: "Preferences // Reset",
             title: "Reset Game Preferences?",
             message:
-              "Restore Sound Effects (On), Animations (On), High Contrast (Off), and Classic Brass board colors? Your saved statistics, unlocked levels, lore archive, achievements, daily streak, and tutorial completion will not be erased.",
+              "Restore Sound Effects (On, 100% volume), Animations (On), High Contrast (Off), and Classic Brass board colors? Your saved statistics, unlocked levels, lore archive, achievements, daily streak, and tutorial completion will not be erased.",
             confirmLabel: "Reset Preferences",
             onConfirm: () => this.handleResetPrefs(),
           });
@@ -219,6 +225,18 @@
       this.setSoundEnabled(!this.isSoundEnabled());
     }
 
+    setVolume(volume) {
+      if (!this.audio || typeof this.audio.setVolume !== "function") return;
+      this.audio.setVolume(volume);
+      this.syncUI();
+    }
+
+    handleVolumeInput() {
+      if (this.volumeRangeEl) {
+        this.setVolume(this.volumeRangeEl.value);
+      }
+    }
+
     handleAnimToggle() {
       this.setAnimationsEnabled(!this.prefs.animationsEnabled);
     }
@@ -278,6 +296,9 @@
       this.applyBoardTheme("classic-brass");
 
       if (this.audio) {
+        if (typeof this.audio.setVolume === "function") {
+          this.audio.setVolume(100);
+        }
         this.audio.setMuted(false);
         if (typeof this.audio.playSoftTick === "function") {
           this.audio.playSoftTick(0.08, 920);
@@ -285,7 +306,7 @@
       }
 
       this.syncUI();
-      this.showFeedback("Preferences restored to defaults (Sound On, Animations On, High Contrast Off, Classic Brass theme).");
+      this.showFeedback("Preferences restored to defaults (Sound On, Volume 100%, Animations On, High Contrast Off, Classic Brass theme).");
     }
 
     syncUI() {
@@ -300,6 +321,18 @@
       }
       if (this.soundStatusEl) {
         this.soundStatusEl.textContent = soundOn ? "On" : "Off";
+      }
+
+      const volume = this.audio && typeof this.audio.getVolume === "function"
+        ? this.audio.getVolume()
+        : 100;
+      if (this.volumeRangeEl) {
+        this.volumeRangeEl.value = String(volume);
+        this.volumeRangeEl.setAttribute("aria-valuetext", `${volume} percent`);
+      }
+      if (this.volumeValueEl) {
+        this.volumeValueEl.value = `${volume}%`;
+        this.volumeValueEl.textContent = `${volume}%`;
       }
 
       const animOn = this.prefs.animationsEnabled;

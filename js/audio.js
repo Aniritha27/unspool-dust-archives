@@ -10,6 +10,9 @@
   "use strict";
 
   const STORAGE_KEY = "unspool-dust-archives:muted";
+  const VOLUME_STORAGE_KEY = "unspool-dust-archives:volume";
+  const DEFAULT_VOLUME = 100;
+  const MASTER_GAIN = 0.85;
 
   function loadMutePreference() {
     try {
@@ -27,6 +30,25 @@
     }
   }
 
+  function loadVolumePreference() {
+    try {
+      const raw = window.localStorage.getItem(VOLUME_STORAGE_KEY);
+      if (raw === null || raw.trim() === "") return DEFAULT_VOLUME;
+      const saved = Number(raw);
+      return Number.isFinite(saved) ? Math.min(100, Math.max(0, Math.round(saved))) : DEFAULT_VOLUME;
+    } catch (_) {
+      return DEFAULT_VOLUME;
+    }
+  }
+
+  function saveVolumePreference(volume) {
+    try {
+      window.localStorage.setItem(VOLUME_STORAGE_KEY, String(volume));
+    } catch (_) {
+      // Ignore storage errors (private mode / blocked storage).
+    }
+  }
+
   class ArchiveAudio {
     constructor(toggleBtn) {
       this.toggleBtn = toggleBtn || null;
@@ -34,6 +56,7 @@
       this.masterGain = null;
       this.noiseBuffer = null;
       this.muted = loadMutePreference();
+      this.volume = loadVolumePreference();
       this.supported = typeof window.AudioContext === "function" || typeof window.webkitAudioContext === "function";
 
       this.handleToggleClick = this.handleToggleClick.bind(this);
@@ -64,7 +87,7 @@
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           this.ctx = new AudioCtx();
           this.masterGain = this.ctx.createGain();
-          this.masterGain.gain.value = this.muted ? 0 : 0.85;
+          this.masterGain.gain.value = this.getOutputGain();
           this.masterGain.connect(this.ctx.destination);
           this.noiseBuffer = this.createNoiseBuffer(this.ctx, 0.35);
         }
@@ -98,6 +121,32 @@
       return this.muted;
     }
 
+    getVolume() {
+      return this.volume;
+    }
+
+    getOutputGain() {
+      return this.muted ? 0 : MASTER_GAIN * (this.volume / 100);
+    }
+
+    setVolume(volume) {
+      const parsed = Number(volume);
+      if (!Number.isFinite(parsed)) return this.volume;
+      this.volume = Math.min(100, Math.max(0, Math.round(parsed)));
+      saveVolumePreference(this.volume);
+
+      if (this.ctx && this.masterGain) {
+        try {
+          const now = this.ctx.currentTime;
+          this.masterGain.gain.cancelScheduledValues(now);
+          this.masterGain.gain.setTargetAtTime(this.getOutputGain(), now, 0.015);
+        } catch (_) {
+          // Ignore gain automation errors.
+        }
+      }
+      return this.volume;
+    }
+
     setMuted(muted) {
       this.muted = Boolean(muted);
       saveMutePreference(this.muted);
@@ -106,7 +155,7 @@
         try {
           const now = this.ctx.currentTime;
           this.masterGain.gain.cancelScheduledValues(now);
-          this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.85, now, 0.015);
+          this.masterGain.gain.setTargetAtTime(this.getOutputGain(), now, 0.015);
         } catch (_) {
           // Ignore gain automation errors.
         }
@@ -152,7 +201,7 @@
     }
 
     canPlay() {
-      if (this.muted || !this.supported) return false;
+      if (this.muted || this.volume <= 0 || !this.supported) return false;
       const ctx = this.ensureContext();
       return Boolean(ctx && this.masterGain);
     }

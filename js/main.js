@@ -1274,6 +1274,8 @@
         tutorial,
         soundToggleBtn: document.getElementById("setting-sound-toggle"),
         soundStatusEl: document.getElementById("setting-sound-status"),
+        volumeRangeEl: document.getElementById("setting-volume"),
+        volumeValueEl: document.getElementById("setting-volume-value"),
         animToggleBtn: document.getElementById("setting-anim-toggle"),
         animStatusEl: document.getElementById("setting-anim-status"),
         contrastToggleBtn: document.getElementById("setting-contrast-toggle"),

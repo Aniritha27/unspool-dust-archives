@@ -1296,6 +1296,26 @@ body {
   gap: 0.6rem;
 }
 
+.setting-control--volume {
+  flex: 0 1 280px;
+  min-width: min(280px, 42%);
+  gap: 0.85rem;
+}
+
+.setting-volume {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 8rem;
+  height: 1.4rem;
+  accent-color: var(--brass-bright);
+  cursor: pointer;
+}
+
+.setting-volume:focus-visible {
+  outline: 2px solid var(--brass-bright);
+  outline-offset: 3px;
+}
+
 .setting-select {
   max-width: 13rem;
   min-height: 2.45rem;
@@ -3511,6 +3531,15 @@ body.no-animations .layer-archway {
 
   .setting-control--theme {
     flex-wrap: wrap;
+  }
+
+  .setting-control--volume {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .setting-volume {
+    min-width: 0;
   }
 
   .pause-overlay {

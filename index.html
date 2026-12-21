@@ -164,6 +164,17 @@
 
         <div class="setting-row">
           <div class="setting-info">
+            <label class="setting-label" for="setting-volume">Sound Volume</label>
+            <span class="setting-desc">Adjust the loudness of all mechanical clicks, alignment chimes, and archive tones.</span>
+          </div>
+          <div class="setting-control setting-control--volume">
+            <input id="setting-volume" class="setting-volume" type="range" min="0" max="100" step="1" value="100" aria-label="Sound effects volume" aria-valuetext="100 percent" />
+            <output id="setting-volume-value" class="setting-status" for="setting-volume">100%</output>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
             <span class="setting-label">Animations</span>
             <span class="setting-desc">Enable floating dust motes, drifting threads, parallax, and UI transitions.</span>
           </div>
@@ -233,7 +244,7 @@
         <div class="setting-row">
           <div class="setting-info">
             <span class="setting-label">Default Preferences</span>
-            <span class="setting-desc">Restore Sound (On), Animations (On), High Contrast (Off), and Classic Brass board colors. Does not erase records or unlocks.</span>
+            <span class="setting-desc">Restore Sound (On, Volume 100%), Animations (On), High Contrast (Off), and Classic Brass board colors. Does not erase records or unlocks.</span>
           </div>
           <div class="setting-control">
             <button id="setting-reset-prefs-btn" class="btn-secondary setting-action-btn" type="button">
