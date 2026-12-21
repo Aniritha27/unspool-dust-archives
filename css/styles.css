@@ -2676,6 +2676,10 @@ body.no-animations .layer-archway {
     radial-gradient(ellipse at center, rgba(46, 34, 21, 0.34) 0%, rgba(10, 8, 6, 0.7) 75%);
   border: 1px solid rgba(197, 155, 87, 0.18);
   transition: border-color 0.45s ease, box-shadow 0.45s ease;
+  touch-action: none;
+  overscroll-behavior: contain;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .puzzle-board--4 {
@@ -2695,6 +2699,7 @@ body.no-animations .layer-archway {
   flex-direction: column;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
 }
 
 .spool-btn {
@@ -2707,6 +2712,8 @@ body.no-animations .layer-archway {
   border: 1px solid transparent;
   border-radius: 50%;
   cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
   transition: transform 0.2s ease, filter 0.25s ease, border-color 0.25s ease;
 }
 
@@ -3258,6 +3265,13 @@ body.no-animations .layer-archway {
   gap: 0.85rem;
 }
 
+.puzzle-actions > button,
+.victory-actions > button,
+.pause-actions > button {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
 .pause-overlay {
   position: fixed;
   inset: 0;
@@ -3767,6 +3781,10 @@ body.no-animations .layer-archway {
     padding: 1.35rem 0.9rem 1.15rem;
   }
 
+  .puzzle-header {
+    width: 100%;
+  }
+
   .puzzle-board {
     gap: 0.5rem;
     padding: 0.85rem 0.5rem 0.8rem;
@@ -3779,8 +3797,8 @@ body.no-animations .layer-archway {
 
   .spool-btn {
     width: 100%;
-    max-width: 104px;
-    min-width: 0;
+    max-width: 112px;
+    min-width: 44px;
   }
 
   .puzzle-panel:has(.tutorial-bar:not([hidden])) {
@@ -3842,10 +3860,12 @@ body.no-animations .layer-archway {
   .puzzle-actions .btn-secondary {
     flex: 1 1 42%;
     min-width: 0;
+    min-height: 44px;
     padding: 0.58rem 0.65rem;
     font-size: 0.58rem;
-    letter-spacing: 0.12em;
-    white-space: nowrap;
+    letter-spacing: 0.08em;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .puzzle-hint-panel {
@@ -3874,6 +3894,117 @@ body.no-animations .layer-archway {
   .puzzle-panel:has(.victory-summary:not([hidden])) .spool-btn {
     width: 100%;
     max-width: 96px;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 900px) {
+  .screen--stage {
+    padding: 1rem;
+  }
+
+  .puzzle-panel,
+  .puzzle-panel--wide {
+    width: min(100%, 820px);
+    padding: 1.45rem 1.35rem 1.25rem;
+  }
+
+  .puzzle-board {
+    gap: 0.75rem;
+    padding: 0.9rem 0.8rem;
+  }
+
+  .puzzle-board--4 {
+    gap: 0.65rem;
+  }
+
+  .spool-btn {
+    max-width: 124px;
+  }
+
+  .puzzle-actions {
+    gap: 0.65rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .screen--stage {
+    padding: 0.65rem 0.45rem;
+  }
+
+  .puzzle-panel,
+  .puzzle-panel--wide {
+    padding: 1.1rem 0.62rem 0.95rem;
+  }
+
+  .puzzle-board {
+    gap: 0.3rem;
+    padding: 0.65rem 0.28rem;
+  }
+
+  .puzzle-board--4 {
+    gap: 0.65rem 0.35rem;
+  }
+
+  .spool-btn {
+    max-width: 88px;
+  }
+
+  .spool-name {
+    font-size: 0.64rem;
+    letter-spacing: 0.06em;
+  }
+
+  .spool-target-label,
+  .spool-state {
+    font-size: 0.5rem;
+    letter-spacing: 0.06em;
+  }
+
+  .puzzle-hud {
+    gap: 0.5rem 0.65rem;
+    padding-inline: 0.55rem;
+  }
+
+  .puzzle-actions {
+    gap: 0.4rem;
+  }
+
+  .btn-hint,
+  .puzzle-actions .btn-secondary {
+    padding-inline: 0.35rem;
+    font-size: 0.54rem;
+    letter-spacing: 0.04em;
+  }
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  .screen--stage {
+    justify-content: flex-start;
+    padding-block: 0.65rem;
+  }
+
+  .puzzle-panel,
+  .puzzle-panel--wide {
+    margin-block: 0.25rem;
+    padding-block: 0.85rem;
+  }
+
+  .puzzle-header .puzzle-instructions {
+    max-width: 38rem;
+    font-size: 0.9rem;
+  }
+
+  .puzzle-hud,
+  .puzzle-stats {
+    margin-top: 0.35rem;
+  }
+
+  .puzzle-mechanism {
+    margin-block: 0.55rem;
+  }
+
+  .spool-btn {
+    max-width: 82px;
   }
 }
 
